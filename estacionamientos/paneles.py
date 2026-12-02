@@ -5,6 +5,76 @@ from .modelos import Periodo, ReglaError
 from .servicios import Sistema
 
 TITULOS = {"cliente": "Usuario", "propietario": "Propietario", "admin": "Administrador"}
+PAGINAS = {
+    "cliente": (
+        ("reservar", "Reservar"),
+        ("reservas", "Mis reservas"),
+        ("actividad", "Mi actividad"),
+    ),
+    "propietario": (
+        ("plazas", "Mis plazas"),
+        ("bloqueos", "Bloqueos"),
+        ("actividad", "Reservas y actividad"),
+    ),
+    "admin": (
+        ("reservas", "Reservas"),
+        ("plazas", "Plazas"),
+        ("cuentas", "Cuentas y accesos"),
+    ),
+}
+DESCRIPCIONES = {
+    "cliente": {
+        "reservar": "Solicita una plaza de 1 a 2 horas y consulta cuantas admiten ese horario.",
+        "reservas": "Revisa el estado y el monto de tus reservas, y cancela con su credito.",
+        "actividad": "Movimientos y creditos registrados en tu cuenta.",
+    },
+    "propietario": {
+        "plazas": "Ofrece tus estacionamientos y revisa su estado actual.",
+        "bloqueos": "Bloquea franjas en que necesitas tu plaza y retira bloqueos puntuales.",
+        "actividad": "Reservas en tus plazas, recuperaciones y movimientos registrados.",
+    },
+    "admin": {
+        "reservas": "Asigna, reasigna, rechaza y cierra reservas; revisa el historial.",
+        "plazas": "Vincula plazas, consulta disponibilidad y revisa los bloqueos.",
+        "cuentas": "Crea clientes y propietarios, y emite o restablece sus accesos.",
+    },
+}
+PAGINA_ACCION = {
+    "cliente": {
+        "reservar": "reservar",
+        "disponibilidad": "reservar",
+        "prever_cancelacion": "reservas",
+        "cancelar": "reservas",
+    },
+    "propietario": {
+        "publicar": "plazas",
+        "bloquear": "bloqueos",
+        "quitar_bloqueo": "bloqueos",
+        "vuelvo_ahora": "actividad",
+    },
+    "admin": {
+        "asignar": "reservas",
+        "reasignar": "reservas",
+        "salida": "reservas",
+        "rechazar": "reservas",
+        "crear_plaza": "plazas",
+        "disponibilidad": "plazas",
+        "crear_cliente": "cuentas",
+        "crear_propietario": "cuentas",
+        "emitir_acceso": "cuentas",
+    },
+}
+PRINCIPAL = {
+    ("cliente", "reservar"): "reservar",
+    ("cliente", "reservas"): "prever_cancelacion",
+    ("cliente", "actividad"): None,
+    ("propietario", "plazas"): "publicar",
+    ("propietario", "bloqueos"): "bloquear",
+    ("propietario", "actividad"): "vuelvo_ahora",
+    ("admin", "reservas"): "asignar",
+    ("admin", "plazas"): "crear_plaza",
+    ("admin", "cuentas"): "crear_cliente",
+}
 CAMPOS = {
     "inicio": ("Inicio", "datetime-local"), "fin": ("Termino", "datetime-local"),
     "plaza": ("Estacionamiento", "select"), "reserva": ("Reserva", "select"),
@@ -153,7 +223,12 @@ def _filas(con, sql: str, *args):
     return [tuple(fila) for fila in con.execute(sql, args)]
 
 
-def panel_data(con, rol: str, usuario: int, ahora) -> tuple[str, list, dict]:
+def _visibles(tablas: list, pagina: str | None) -> list:
+    return [(titulo, columnas, filas) for p, titulo, columnas, filas in tablas
+            if pagina is None or p == pagina]
+
+
+def panel_data(con, rol: str, usuario: int, ahora, pagina: str | None = None) -> tuple[str, list, dict]:
     ahora_txt = ahora.isoformat(timespec="minutes")
     tablas, opciones = [], {}
     nombre = TITULOS[rol]
@@ -170,12 +245,12 @@ def panel_data(con, rol: str, usuario: int, ahora) -> tuple[str, list, dict]:
             FROM reservas r LEFT JOIN historial h ON h.reserva_id=r.id AND h.cliente_id=r.cliente_id
             WHERE r.cliente_id=? GROUP BY r.id ORDER BY r.id DESC
         """, ahora_txt, usuario)
-        tablas.append(("Mis reservas", ("#", "Plaza", "Inicio", "Fin", "Estado", "Base", "Recargo", "Credito", "Total"), reservas))
-        tablas.append(("Mi actividad", ("Hora", "Evento", "Reserva", "Plaza", "Valor"), _filas(con,
+        tablas.append(("reservas", "Mis reservas", ("#", "Plaza", "Inicio", "Fin", "Estado", "Base", "Recargo", "Credito", "Total"), reservas))
+        tablas.append(("actividad", "Mi actividad", ("Hora", "Evento", "Reserva", "Plaza", "Valor"), _filas(con,
             "SELECT ts, evento, reserva_id, parking_id, valor FROM historial WHERE cliente_id=? AND reserva_id IS NOT NULL"
             " ORDER BY ts DESC, id DESC LIMIT 50", usuario)))
         opciones["reserva"] = [(f[0], f"#{f[0]} · {f[4]}") for f in reservas if f[4] in {"pendiente", "vencida", "confirmada", "reubicada"}]
-        return f"{nombre} · Credito acumulado: {clp(credito)}", tablas, opciones
+        return f"{nombre} · Credito acumulado: {clp(credito)}", _visibles(tablas, pagina), opciones
 
     if rol == "propietario":
         nombre = con.execute("SELECT nombre FROM propietarios WHERE id=?", (usuario,)).fetchone()[0]
@@ -190,12 +265,12 @@ def panel_data(con, rol: str, usuario: int, ahora) -> tuple[str, list, dict]:
         FROM estacionamientos e WHERE (?='admin' OR e.propietario_id=?) ORDER BY e.id
     """, ahora_txt, ahora_txt, ahora_txt, rol, usuario)
     opciones["plaza"] = [(f[0], f"Plaza {f[0]} · {f[2]} · {f[3]}") for f in plazas]
-    tablas.append(("Estacionamientos" if rol == "admin" else "Mis plazas", ("#", "Propietario", "Tipo", "Estado actual"), plazas))
+    tablas.append(("plazas", "Estacionamientos" if rol == "admin" else "Mis plazas", ("#", "Propietario", "Tipo", "Estado actual"), plazas))
     bloqueos = _filas(con, """SELECT b.id,b.parking_id,b.inicio,b.fin,b.motivo FROM bloqueos b
         JOIN estacionamientos e ON e.id=b.parking_id
         WHERE (?='admin' OR e.propietario_id=?) AND b.fin>? ORDER BY b.inicio,b.id
     """, rol, usuario, ahora_txt)
-    tablas.append(("Bloqueos vigentes y futuros", ("#", "Plaza", "Inicio", "Fin", "Motivo"), bloqueos))
+    tablas.append(("bloqueos" if rol == "propietario" else "plazas", "Bloqueos vigentes y futuros", ("#", "Plaza", "Inicio", "Fin", "Motivo"), bloqueos))
     opciones["bloqueo"] = [(f[0], f"#{f[0]} · plaza {f[1]} · {f[2]} a {f[3]}") for f in bloqueos]
     if rol == "admin":
         reservas = _filas(con, """SELECT r.id,c.nombre,r.parking_id,r.inicio,r.fin,
@@ -204,19 +279,19 @@ def panel_data(con, rol: str, usuario: int, ahora) -> tuple[str, list, dict]:
                  ELSE r.estado END, r.monto
             FROM reservas r JOIN clientes c ON c.id=r.cliente_id ORDER BY r.id DESC
         """, ahora_txt, ahora_txt)
-        tablas.insert(0, ("Reservas", ("#", "Cliente", "Plaza", "Inicio", "Fin", "Estado", "Base"), reservas))
+        tablas.insert(0, ("reservas", "Reservas", ("#", "Cliente", "Plaza", "Inicio", "Fin", "Estado", "Base"), reservas))
         opciones["reserva"] = [(f[0], f"#{f[0]} · {f[1]} · {f[5]}") for f in reservas if f[5] not in {"cerrada", "cancelada"}]
         usuarios = _filas(con, """SELECT 'cliente', id, nombre FROM clientes
             UNION ALL SELECT 'propietario', id, nombre FROM propietarios ORDER BY 1, 2""")
-        tablas.append(("Usuarios", ("Rol", "ID", "Nombre"), usuarios))
+        tablas.append(("cuentas", "Usuarios", ("Rol", "ID", "Nombre"), usuarios))
         opciones["propietario"] = [(f[1], f"{f[1]} · {f[2]}") for f in usuarios if f[0] == "propietario"]
         opciones["rol"] = [("cliente", "Usuario"), ("propietario", "Propietario")]
     else:
         reservas = _filas(con, """SELECT r.id,r.parking_id,r.inicio,r.fin,r.estado FROM reservas r
             JOIN estacionamientos e ON e.id=r.parking_id WHERE e.propietario_id=?
             ORDER BY r.inicio DESC""", usuario)
-        tablas.append(("Reservas de mis plazas", ("#", "Plaza", "Inicio", "Fin", "Estado"), reservas))
+        tablas.append(("actividad", "Reservas de mis plazas", ("#", "Plaza", "Inicio", "Fin", "Estado"), reservas))
     historial = _filas(con, """SELECT ts,evento,reserva_id,parking_id,inicio,fin,valor,detalle
         FROM historial WHERE (?='admin' OR propietario_id=?) ORDER BY ts DESC, id DESC LIMIT 50""", rol, usuario)
-    tablas.append(("Historial", ("Hora", "Evento", "Reserva", "Plaza", "Inicio", "Fin", "Valor", "Detalle"), historial))
-    return nombre, tablas, opciones
+    tablas.append(("reservas" if rol == "admin" else "actividad", "Historial", ("Hora", "Evento", "Reserva", "Plaza", "Inicio", "Fin", "Valor", "Detalle"), historial))
+    return nombre, _visibles(tablas, pagina), opciones

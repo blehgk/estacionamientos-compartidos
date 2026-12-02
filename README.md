@@ -22,6 +22,16 @@ Ejecuta cada app en una terminal distinta, siempre desde **la misma carpeta**:
 
 Cada app tiene su propio inicio de sesion. Una cuenta de Usuario solo ve sus reservas y movimientos. Una cuenta de Propietario solo opera sus plazas. La terminal administrativa se abre con `python main.py` y pide la clave de Administrador.
 
+Cada app se organiza en tres paginas con una barra de navegacion propia. La raiz `/` abre la primera pagina y cada app responde solo sus rutas:
+
+| Aplicacion | Paginas |
+| --- | --- |
+| Usuario | `/reservar`, `/reservas`, `/actividad` |
+| Propietario | `/plazas`, `/bloqueos`, `/actividad` |
+| Administrador | `/reservas`, `/plazas`, `/cuentas` |
+
+Asi cada pagina muestra solo las acciones y tablas de su tarea. Por ejemplo, cancelar una reserva esta en **Mis reservas**, no junto a la solicitud; y las cuentas de acceso no se mezclan con la asignacion de plazas.
+
 Las tres comparten `estacionamientos.db` en la carpeta de ejecucion. Si no existe, el programa la crea con dos clientes, dos propietarios, dos plazas normales y un comodin. Para entrar con las fichas existentes, emite sus claves desde Administrador. La base existente se conserva y recibe la tabla de accesos al iniciar una app.
 
 Para un ensayo local, agrega `--simulacion` a los comandos de las apps o a `python main.py`. Aparecera el campo de hora de operacion para avanzar el reloj de un caso. El modo normal usa el reloj del servidor.
@@ -55,11 +65,11 @@ En una reserva pendiente, el estacionamiento aparece como `None` porque todavia 
 
 ## Que hace cada rol
 
-| Aplicacion | Flujo |
+| Aplicacion | Flujo por paginas |
 | --- | --- |
-| Usuario | Consulta disponibilidad, solicita, sigue la confirmacion y revisa el monto antes de cancelar. Ve base, recargo, credito y total de sus reservas. |
-| Propietario | Ofrece sus plazas, bloquea por horario, retira una franja puntual y usa Vuelvo ahora para recuperar una plaza durante una reserva. |
-| Administrador | Crea clientes y propietarios, emite o restablece accesos, vincula plazas, asigna o reasigna, resuelve pendientes sin plaza y registra salidas. |
+| Usuario | **Reservar:** consulta disponibilidad y solicita. **Mis reservas:** sigue la confirmacion y revisa el monto antes de cancelar. **Mi actividad:** ve base, recargo, credito y total de sus reservas. |
+| Propietario | **Mis plazas:** ofrece sus plazas. **Bloqueos:** bloquea por horario y retira una franja puntual. **Reservas y actividad:** usa Vuelvo ahora y revisa reservas e historial. |
+| Administrador | **Reservas:** asigna o reasigna, resuelve pendientes sin plaza y registra salidas. **Plazas:** vincula plazas y revisa disponibilidad y bloqueos. **Cuentas y accesos:** crea clientes y propietarios, y emite o restablece accesos. |
 
 ### Alta de un cliente o propietario
 
@@ -88,7 +98,7 @@ Para un propietario, usa luego **Vincular nueva plaza** y selecciona su ficha. E
 | `estacionamientos/acceso.py` | Configuracion de Administrador, emision de accesos y verificacion de credenciales. |
 | `estacionamientos/acciones.py` | Validacion y formato reutilizados por la web, la terminal y el ensayo de negocio. |
 | `estacionamientos/consola.py` | Terminal autenticada de Administracion. |
-| `estacionamientos/web.py` | Tres aplicaciones web locales con sesiones separadas, formularios y paneles. |
+| `estacionamientos/web.py` | Tres aplicaciones web locales, cada una con tres paginas, navegacion propia y sesiones separadas. |
 | `docs/documento_tecnico.md` | Modulos, funcionalidades, reglas de negocio y estructura de datos. |
 
 Cada operacion relevante queda en la tabla `historial` con estacionamiento, propietario, cliente, fecha, horas, estado y valor, lista para analizar en la siguiente entrega.
@@ -96,6 +106,7 @@ Cada operacion relevante queda en la tabla `historial` con estacionamiento, prop
 ## Decisiones de diseño
 
 - **Logica separada de la interfaz:** asi la terminal y la web comparten las mismas reglas.
+- **Una tarea por pagina:** cada app divide sus acciones y tablas en tres paginas para que se entienda de inmediato que se puede hacer en cada una.
 - **Operaciones administrativas compartidas:** la terminal y la app de Administrador usan el mismo servicio y las mismas reglas.
 - **Tema claro y sobrio en la web:** es una herramienta de trabajo con tablas y formularios, y se pidio una presentacion profesional.
 - **Web accesible por teclado y lector de pantalla:** enlace para saltar al contenido, navegacion con nombre, formularios con nombre propio, titulo distinto por rol, foco automatico en el resultado de cada operacion y contraste mayor a 5:1. Sin scroll horizontal desde 320 px de ancho.

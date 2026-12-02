@@ -9,7 +9,7 @@
 | `estacionamientos/servicios.py` | Clase `Sistema`: las 6 funcionalidades y las reglas que coordinan varias entidades (RN01 a RN05). No usa `input()` ni `print()`; las violaciones lanzan `ReglaError`. |
 | `estacionamientos/acciones.py` | Validacion y formatos reutilizados por web, terminal y ensayo de negocio. |
 | `estacionamientos/consola.py` | Terminal autenticada de Administracion. |
-| `estacionamientos/web.py` | Tres apps locales autenticadas. Se inicia una por rol con `python -m estacionamientos.web usuario`, `propietario` o `administrador`. |
+| `estacionamientos/web.py` | Tres apps locales autenticadas, cada una con tres paginas. Se inicia una por rol con `python -m estacionamientos.web usuario`, `propietario` o `administrador`. |
 | `estacionamientos/acceso.py` | Credenciales con sal y hash scrypt. |
 | `estacionamientos/paneles.py` | Autorizacion de operaciones y vistas segun rol y cuenta. |
 | `main.py` | Punto de entrada de la version de terminal. |
@@ -32,6 +32,22 @@
 - **Registrar salida:** cierra una reserva activa desde su hora de inicio y calcula el recargo si supera la tolerancia.
 
 **Justificacion de las funcionalidades propias.** "Vuelvo ahora" permite que el propietario recupere su plaza ante un cambio de planes. El credito escalonado compensa al cliente segun la anticipacion de su aviso. El recargo por sobreestadia ayuda a la administracion a gestionar atrasos que afectan la disponibilidad.
+
+### Paginas web por rol
+
+Cada app expone solo sus rutas y muestra en cada pagina las acciones y tablas de esa tarea. La raiz `/` redirige a la primera pagina.
+
+| App | Ruta | Contenido |
+|---|---|---|
+| Usuario | `/reservar` | Solicitar reserva, consultar disponibilidad y reglas de la reserva. |
+| Usuario | `/reservas` | Tabla de reservas propias y cancelacion con credito calculado. |
+| Usuario | `/actividad` | Historial de movimientos y creditos de la cuenta. |
+| Propietario | `/plazas` | Ofrecer plazas y revisar su estado actual. |
+| Propietario | `/bloqueos` | Bloquear por horario, retirar bloqueos y ver los bloqueos vigentes. |
+| Propietario | `/actividad` | Reservas de sus plazas, Vuelvo ahora e historial. |
+| Administrador | `/reservas` | Asignar, reasignar, rechazar, registrar salidas e historial. |
+| Administrador | `/plazas` | Vincular plazas, consultar disponibilidad y revisar bloqueos. |
+| Administrador | `/cuentas` | Crear clientes y propietarios, emitir accesos y ver usuarios. |
 
 ## 3. Reglas de negocio implementadas
 | Regla | Donde |

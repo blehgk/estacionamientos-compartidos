@@ -15,7 +15,8 @@ from .acceso import autenticar, credencial
 from .acciones import clp, leer_fecha, leer_id, texto_celda
 from .db import conectar, sembrar
 from .modelos import ReglaError
-from .paneles import ACCIONES_SIN_HORA, CAMPOS, OPCIONES, TITULOS, panel_data, procesar
+from .paneles import (ACCIONES_SIN_HORA, CAMPOS, DESCRIPCIONES, OPCIONES, PAGINA_ACCION,
+                      PAGINAS, PRINCIPAL, TITULOS, panel_data, procesar)
 
 PUERTOS = {"cliente": 8000, "propietario": 8001, "admin": 8002}
 RUTAS = {"usuario": "cliente", "propietario": "propietario", "administrador": "admin"}
@@ -38,6 +39,13 @@ input,select,button{font:inherit;border:1px solid var(--line);border-radius:6px;
 input,select{width:100%;background:var(--bg);color:var(--text);min-height:39px}
 button{background:var(--accent);color:#fff;cursor:pointer;margin-top:.75rem}
 header button{margin:0;background:var(--panel);color:var(--accent);font-size:.88rem}
+nav.paginas{display:flex;gap:.15rem;flex-wrap:wrap;background:var(--panel);border-bottom:1px solid var(--line);padding:0 1rem}
+nav.paginas a{padding:.55rem .7rem;text-decoration:none;color:var(--muted);font-weight:600;border-bottom:3px solid transparent}
+nav.paginas a:hover{color:var(--accent)}nav.paginas a[aria-current=page]{color:var(--accent);border-bottom-color:var(--accent)}
+.intro{max-width:82rem;margin:0 auto;padding:.9rem 1rem 0}.intro h2{font-size:1.3rem;margin:0}
+.intro p{margin:.2rem 0 0;color:var(--muted)}main{padding-top:.75rem}
+main.sin-acciones{grid-template-columns:minmax(0,1fr)}
+.pasos{margin:.3rem 0 .6rem;padding-left:1.2rem}.pasos li{margin:.3rem 0}
 button:hover{filter:brightness(1.12)}a{color:var(--accent)}
 :focus-visible,.flash div:focus{outline:2px solid var(--accent);outline-offset:2px}
 .tabla{overflow:auto}table{border-collapse:collapse;width:100%;font-size:.88rem}
@@ -60,9 +68,28 @@ AYUDAS = {
     "emitir_acceso": "La nueva clave reemplaza la anterior y cierra las sesiones vigentes de esa cuenta.",
 }
 
+GUIA = {
+    ("cliente", "reservar"): """<section class="card"><h2>C&oacute;mo reservar</h2>
+<ol class="pasos"><li>Elige una franja de 60 a 120 minutos, desde 15 minutos y hasta 7 d&iacute;as antes.</li>
+<li>Consulta la disponibilidad y env&iacute;a la solicitud.</li>
+<li>Administraci&oacute;n confirma la plaza. La tarifa es $30 por minuto.</li></ol>
+<p class="muted">Cancelaci&oacute;n: 100% hasta 1 hora antes, 50% desde ah&iacute; y 0% al inicio.</p></section>""",
+}
 
-def _pagina(rol: str, contenido: str, encabezado: str = "", aviso: str = "", error: bool = False) -> str:
+
+def _pagina(rol: str, contenido: str, encabezado: str = "", aviso: str = "",
+            error: bool = False, pagina: str = "") -> str:
     titulo = TITULOS[rol]
+    etiqueta = dict(PAGINAS[rol]).get(pagina, "")
+    sufijo = f" · {etiqueta}" if etiqueta else ""
+    nav = ""
+    if pagina:
+        enlaces = "".join(
+            f'<a href="/{slug}"' + (' aria-current="page"' if slug == pagina else "")
+            + f">{escape(texto)}</a>"
+            for slug, texto in PAGINAS[rol]
+        )
+        nav = f'<nav class="paginas" aria-label="Secciones de {titulo}">{enlaces}</nav>'
     alerta = ""
     if aviso:
         tipo = ' class="error" role="alert"' if error else ' role="status"'
@@ -70,9 +97,10 @@ def _pagina(rol: str, contenido: str, encabezado: str = "", aviso: str = "", err
                   f'{escape(aviso)}</div></div>')
     return f"""<!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f4f6f8">
-<title>Estacionamientos compartidos · {titulo}</title><style>{CSS}</style></head><body>
+<title>Estacionamientos compartidos · {titulo}{sufijo}</title><style>{CSS}</style></head><body>
 <a class="salto" href="#contenido">Saltar al contenido</a>
 <header><h1>Estacionamientos compartidos · {titulo}</h1>{encabezado}</header>
+{nav}
 {alerta}{contenido}</body></html>"""
 
 
@@ -126,21 +154,29 @@ def _campo(accion, campo, valores, opciones) -> str:
             f' value="{escape(valor)}"{obligatorio}{min_id}>')
 
 
-def pagina_panel(con, rol, usuario, csrf, ahora, accion="", aviso="", valores=None, cancelar=None, simulacion=False):
-    cuenta, tablas, opciones = panel_data(con, rol, usuario, ahora)
+def pagina_panel(con, rol, usuario, csrf, ahora, pagina, accion="", aviso="", valores=None,
+                 cancelar=None, simulacion=False):
+    paginas = dict(PAGINAS[rol])
+    if pagina not in paginas:
+        pagina = next(iter(paginas))
+    if PAGINA_ACCION[rol].get(accion) != pagina:
+        accion = ""
+    cuenta, tablas, opciones = panel_data(con, rol, usuario, ahora, pagina)
     identidad = f'<span>{escape(cuenta)}</span>' if rol != "admin" else ""
     encabezado = (f'{identidad}<form method="post" action="/salir">'
                   f'{_oculto("csrf", csrf)}<button>Cerrar sesi&oacute;n</button></form>')
     formularios, vistas = [], []
     if rol == "propietario" and not opciones["plaza"]:
         aviso = aviso or "Administracion debe vincular una plaza para que puedas ofrecerla."
+    principal = PRINCIPAL[(rol, pagina)]
     for clave, (titulo, campos) in OPCIONES[rol].items():
+        if PAGINA_ACCION[rol].get(clave) != pagina:
+            continue
         seleccionado = clave == accion
         if simulacion and clave not in ACCIONES_SIN_HORA:
             campos = (*campos, "hora")
         contenido = "".join(_campo(clave, c, (valores or {}) if seleccionado else {}, opciones) for c in campos)
         ayuda = f'<p class="muted">{escape(AYUDAS[clave])}</p>' if clave in AYUDAS else ""
-        principal = {"cliente": "reservar", "propietario": "publicar", "admin": "asignar"}[rol]
         abierto = " open" if seleccionado or (not accion and clave == principal) else ""
         formularios.append(f'<details{abierto}><summary>{titulo}</summary>{ayuda}'
                            f'<form method="post" action="/{clave}" aria-label="{titulo}">'
@@ -152,13 +188,21 @@ def pagina_panel(con, rol, usuario, csrf, ahora, accion="", aviso="", valores=No
             f'<form method="post" action="/cancelar">{_oculto("csrf", csrf)}'
             f'{_oculto("reserva", reserva)}{_oculto("importe", importe)}'
             f'{_oculto("hora", (valores or {}).get("hora", ""))}'
-            '<button>Confirmar cancelaci&oacute;n</button></form><a href="/">Volver</a></section>')
+            f'<button>Confirmar cancelaci&oacute;n</button></form><a href="/{pagina}">Volver</a></section>')
+    guia = GUIA.get((rol, pagina))
+    if guia:
+        vistas.append(guia)
     for titulo, columnas, filas in tablas:
         vistas.append(f'<section class="card"><h2>{titulo}</h2>{_tabla(titulo, columnas, filas)}</section>')
     demo = '<p><small>Simulacion de horario habilitada.</small></p>' if simulacion else ""
-    contenido = (f'<main id="contenido"><aside class="card"><h2>Acciones</h2>{demo}{"".join(formularios)}</aside>'
+    intro = (f'<div class="intro"><h2>{escape(paginas[pagina])}</h2>'
+             f'<p>{escape(DESCRIPCIONES[rol][pagina])}</p></div>')
+    lateral = (f'<aside class="card"><h2>Acciones</h2>{demo}{"".join(formularios)}</aside>'
+               if formularios else "")
+    clase = "" if formularios else ' class="sin-acciones"'
+    contenido = (f'{intro}<main id="contenido"{clase}>{lateral}'
                  f'<div>{"".join(vistas)}</div></main>')
-    return _pagina(rol, contenido, encabezado, aviso, aviso.startswith("No se pudo:"))
+    return _pagina(rol, contenido, encabezado, aviso, aviso.startswith("No se pudo:"), pagina)
 
 
 @dataclass
@@ -207,10 +251,13 @@ class Manejador(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(cuerpo)
 
-    def _volver(self, accion="", cookie=None):
+    def _volver(self, pagina="", accion="", cookie=None):
+        destino = f"/{pagina}" if pagina else "/"
+        if accion:
+            destino += f"?accion={accion}"
         self.send_response(303)
         self._cabeceras()
-        self.send_header("Location", f"/?accion={accion}" if accion else "/")
+        self.send_header("Location", destino)
         if cookie is not None:
             self.send_header("Set-Cookie", f"{self.server.cookie}={cookie}; Path=/; HttpOnly; SameSite=Strict")
         self.send_header("Content-Length", "0")
@@ -235,9 +282,9 @@ class Manejador(BaseHTTPRequestHandler):
             sesion = None
         return token, sesion
 
-    def _panel(self, sesion, accion="", aviso="", valores=None, cancelar=None, codigo=200):
+    def _panel(self, sesion, pagina, accion="", aviso="", valores=None, cancelar=None, codigo=200):
         self._html(pagina_panel(self.server.con, self.server.rol, sesion.usuario, sesion.csrf,
-                                self.server.ahora(), accion, aviso, valores, cancelar,
+                                self.server.ahora(), pagina, accion, aviso, valores, cancelar,
                                 self.server.simulacion), codigo)
 
     def do_GET(self):
@@ -245,16 +292,20 @@ class Manejador(BaseHTTPRequestHandler):
             self.send_error(400)
             return
         url = urlsplit(self.path)
-        if url.path != "/":
+        ruta = url.path.strip("/")
+        if ruta and ruta not in {slug for slug, _ in PAGINAS[self.server.rol]}:
             self.send_error(404)
             return
         _, sesion = self._sesion()
         if sesion is None:
             self._html(pagina_ingreso(self.server.rol))
             return
+        if not ruta:
+            self._volver(PAGINAS[self.server.rol][0][0])
+            return
         accion = parse_qs(url.query).get("accion", [""])[0]
         aviso, sesion.aviso = sesion.aviso, ""
-        self._panel(sesion, accion, aviso)
+        self._panel(sesion, ruta, accion, aviso)
 
     def _form(self):
         try:
@@ -288,13 +339,13 @@ class Manejador(BaseHTTPRequestHandler):
         self.server.sesiones.pop(anterior, None)
         token = token_urlsafe(32)
         self.server.sesiones[token] = Sesion(usuario, sello, token_urlsafe(32), ahora + VIGENCIA)
-        self._volver(cookie=token)
+        self._volver(PAGINAS[self.server.rol][0][0], cookie=token)
 
     def do_POST(self):
         if not self._host() or self.headers.get("Origin") != f"http://{self.headers['Host']}":
             self.send_error(403)
             return
-        accion = urlsplit(self.path).path.removeprefix("/")
+        accion = urlsplit(self.path).path.strip("/")
         if accion == "ingresar":
             form = self._form()
             if form is not None:
@@ -318,6 +369,7 @@ class Manejador(BaseHTTPRequestHandler):
             self._volver(cookie="; Max-Age=0")
             return
 
+        pagina = PAGINA_ACCION[self.server.rol][accion]
         con, rol = self.server.con, self.server.rol
         try:
             ahora = self.server.ahora()
@@ -330,16 +382,16 @@ class Manejador(BaseHTTPRequestHandler):
                 aviso, vista_previa = procesar(con, rol, sesion.usuario, accion, form, ahora)
         except ReglaError as error:
             destino = "prever_cancelacion" if accion == "cancelar" else accion
-            self._panel(sesion, destino, f"No se pudo: {error}", form, codigo=422)
+            self._panel(sesion, pagina, destino, f"No se pudo: {error}", form, codigo=422)
             return
         except (ValueError, KeyError):
-            self._panel(sesion, accion, "No se pudo: revisa los campos e ingresa fechas y horas locales validas.", form, codigo=422)
+            self._panel(sesion, pagina, accion, "No se pudo: revisa los campos e ingresa fechas y horas locales validas.", form, codigo=422)
             return
         if vista_previa:
-            self._panel(sesion, accion, valores=form, cancelar=vista_previa)
+            self._panel(sesion, pagina, accion, valores=form, cancelar=vista_previa)
             return
         sesion.aviso = aviso
-        self._volver(accion if accion != "cancelar" else "prever_cancelacion")
+        self._volver(pagina, accion if accion != "cancelar" else "prever_cancelacion")
 
     def log_message(self, *_):
         pass
