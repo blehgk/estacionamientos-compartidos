@@ -563,6 +563,10 @@ Estas pruebas se ejecutan con `python verificar_entrega.py`, que además estima 
 avance contra la rúbrica y ejecuta el sistema de verdad en lugar de revisar el
 código por palabras clave.
 
+La revisión de experiencia de uso se documenta en `REVISION/INFORME_REVISION.md`:
+50 de 50 personas simuladas sin fallas, 4 de 4 pruebas de regresión y 28 capturas
+de escritorio y móvil sin desbordes.
+
 ### 5.6 Interfaces
 
 Son tres aplicaciones web locales, cada una con su sesión y sus páginas: Usuario
@@ -760,6 +764,7 @@ verificable.
 | Tarifa plana incoherente con el análisis | Bandas horarias en `tarifa.py`, aplicadas por bloque | Reserva de 2 h nocturnas cobra $1.600 en lugar de $3.600 |
 | Reparto de ingresos ausente | Política 70/15/15 calculada y visible en el dashboard | Tabla de reparto con montos del período |
 | Sin herramienta de gestión | Dashboard con cinco KPI, tres gráficos y filtros | Prueba antes / después documentada |
+| Revisión de experiencia de uso | Flujo de acciones, estados vacíos, móvil y continuidad visual | 50/50 personas, 4/4 regresiones y 28 capturas sin desbordes |
 
 ## IX. Conclusiones
 
