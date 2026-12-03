@@ -41,7 +41,7 @@ class Sistema:
     def _apto(self, parking_id: int, reserva: Reserva, permitir_comodin: bool) -> None:
         e = self.repo.estacionamiento(parking_id)
         if not e.esta_liberado:
-            raise ReglaError("El estacionamiento no esta liberado.")
+            raise ReglaError("El estacionamiento no está liberado.")
         if e.es_comodin and not permitir_comodin:
             raise ReglaError("Los comodines solo se usan como reubicacion.")
         if self.repo.hay_conflicto(parking_id, reserva.periodo, excluir_reserva=reserva.id):
@@ -68,7 +68,7 @@ class Sistema:
     def _validar_asignacion(self, reserva: Reserva, plaza: int, ahora: datetime) -> None:
         self._validar_secuencia(reserva, ahora)
         if ahora >= reserva.periodo.fin:
-            raise ReglaError("La reserva ya vencio.")
+            raise ReglaError("La reserva ya venció.")
 
         if ahora >= reserva.periodo.inicio and self.repo.ocupacion_sin_cierre(
             plaza, reserva.id, reserva.periodo.inicio.isoformat(timespec="minutes")
@@ -84,12 +84,17 @@ class Sistema:
         if not self.repo.existe_cliente(cliente_id):
             raise ReglaError(f"No existe el cliente {cliente_id}.")
         if fin <= inicio:
-            raise ReglaError("El termino debe ser posterior al inicio.")
+            raise ReglaError("El término debe ser posterior al inicio.")
         periodo = Periodo(inicio, fin)
         if not DURACION_MIN <= periodo.minutos <= DURACION_MAX:
             raise ReglaError("La reserva debe durar entre 1 y 2 horas.")
-        if not ANTICIPACION_MIN <= inicio - ahora <= ANTICIPACION_MAX:
-            raise ReglaError("Se reserva con 15 minutos a 7 dias de anticipacion.")
+        anticipacion = inicio - ahora
+        if anticipacion < ANTICIPACION_MIN:
+            raise ReglaError("La reserva debe comenzar al menos 15 minutos después de ahora.")
+        if anticipacion > ANTICIPACION_MAX:
+            raise ReglaError("La reserva puede solicitarse con un máximo de 7 días de anticipación.")
+        if self.repo.cliente_tiene_conflicto(cliente_id, periodo):
+            raise ReglaError("Ya tienes una reserva o solicitud en esa franja.")
         if not self._compatibles(periodo):
             raise ReglaError("No hay estacionamientos disponibles para ese periodo.")
         monto = periodo.minutos * TARIFA_MIN
@@ -127,16 +132,23 @@ class Sistema:
         self.repo.marcar_liberado(parking_id)
         self.repo.registrar("liberado", ahora, parking_id=parking_id, estado="liberado")
 
+    def retirar(self, parking_id: int, propietario_id: int, ahora: datetime) -> None:
+        """Deja de aceptar reservas nuevas; las reservas ya confirmadas se mantienen."""
+        self._propio(parking_id, propietario_id)
+        self.repo.marcar_bloqueado(parking_id)
+        self.repo.registrar("retirado", ahora, parking_id=parking_id, estado="bloqueado")
+
     def quitar_bloqueo(self, bloqueo_id: int, propietario_id: int, ahora: datetime) -> None:
         b = self.repo.quitar_bloqueo(bloqueo_id, propietario_id, ahora)
-        self.repo.registrar("bloqueo_retirado", ahora, parking_id=b["parking_id"], inicio=b["inicio"], fin=b["fin"])
+        self.repo.registrar("bloqueo_retirado", ahora, parking_id=b["parking_id"], inicio=b["inicio"],
+                            fin=b["fin"], detalle=b["motivo"] or "")
 
     def bloquear(self, parking_id: int, inicio: datetime, fin: datetime, motivo: str,
                  ahora: datetime, propietario_id: int | None = None) -> list[int]:
         """El propietario tiene prioridad: reubica las reservas afectadas o las cancela con reembolso total."""
-        self._propio(parking_id, propietario_id)
+        original = self._propio(parking_id, propietario_id)
         if fin <= inicio:
-            raise ReglaError("El termino debe ser posterior al inicio.")
+            raise ReglaError("El término debe ser posterior al inicio.")
         periodo = Periodo(inicio, fin)
         afectadas = self.repo.reservas_en_conflicto(parking_id, periodo)
         for reserva in afectadas:
@@ -150,7 +162,9 @@ class Sistema:
             if comodin is not None:
                 r.parking_id, r.estado = comodin, "reubicada"
                 self.repo.guardar(r)
-                self._registrar("reubicada", ahora, r, detalle=f"desde {parking_id}: {motivo}")
+                self._registrar("reubicada", ahora, r, parking_id=parking_id,
+                                propietario_id=original.propietario_id,
+                                detalle=f"desde {parking_id} a {comodin}: {motivo}")
             else:
                 r.estado = "cancelada"
                 devuelto = self._credito_pendiente(r, r.monto)
@@ -179,7 +193,7 @@ class Sistema:
     def crear_usuario(self, tipo: str, nombre: str) -> int:
         nombre = nombre.strip()
         if not nombre.isprintable() or not any(letra.isalpha() for letra in nombre):
-            raise ReglaError("Escribe un nombre valido.")
+            raise ReglaError("Escribe un nombre válido.")
         return self.repo.crear_usuario(tipo, nombre)
 
     def crear_estacionamiento(self, propietario_id: int, ahora: datetime) -> int:
@@ -202,7 +216,7 @@ class Sistema:
         if r.estado not in ("confirmada", "reubicada"):
             raise ReglaError(f"No se puede reasignar una reserva {r.estado}.")
         if nuevo_parking_id == r.parking_id:
-            raise ReglaError("La reserva ya esta en ese estacionamiento.")
+            raise ReglaError("La reserva ya está en ese estacionamiento.")
         self._validar_asignacion(r, nuevo_parking_id, ahora)
         self._apto(nuevo_parking_id, r, permitir_comodin=True)
         origen = r.parking_id

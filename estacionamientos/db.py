@@ -22,6 +22,17 @@ CREATE TABLE IF NOT EXISTS accesos (
     usuario_id INTEGER NOT NULL,
     sal BLOB NOT NULL, clave BLOB NOT NULL,
     PRIMARY KEY (rol, usuario_id));
+CREATE TABLE IF NOT EXISTS solicitudes_acceso (
+    id INTEGER PRIMARY KEY,
+    tipo TEXT NOT NULL CHECK (tipo IN ('alta','reset')),
+    rol TEXT NOT NULL CHECK (rol IN ('cliente','propietario')),
+    nombre TEXT NOT NULL,
+    usuario_id INTEGER,
+    contacto TEXT NOT NULL,
+    detalle TEXT,
+    estado TEXT NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente','aprobada','rechazada')),
+    creada TEXT NOT NULL,
+    resuelta TEXT);
 CREATE TABLE IF NOT EXISTS historial (
     id INTEGER PRIMARY KEY, ts TEXT NOT NULL, evento TEXT NOT NULL,
     reserva_id INTEGER, parking_id INTEGER, propietario_id INTEGER, cliente_id INTEGER,
@@ -72,6 +83,25 @@ def registrar(con, evento: str, ahora: datetime, reserva_id=None, parking_id=Non
     )
     if confirmar:
         con.commit()
+
+
+def crear_solicitud(con, tipo: str, rol: str, nombre: str, contacto: str,
+                    detalle: str, ahora: datetime, usuario_id: int | None = None) -> int:
+    with con:
+        fila = con.execute(
+            "INSERT INTO solicitudes_acceso (tipo, rol, nombre, usuario_id, contacto, detalle, creada)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (tipo, rol, nombre, usuario_id, contacto, detalle, ahora.isoformat(timespec="minutes")))
+    return fila.lastrowid
+
+
+def resolver_solicitud(con, solicitud_id: int, estado: str, ahora: datetime,
+                       usuario_id: int | None = None) -> bool:
+    fila = con.execute(
+        "UPDATE solicitudes_acceso SET estado=?, resuelta=?, usuario_id=COALESCE(?, usuario_id)"
+        " WHERE id=? AND estado='pendiente'",
+        (estado, ahora.isoformat(timespec="minutes"), usuario_id, solicitud_id))
+    return fila.rowcount > 0
 
 
 def consultar(con) -> dict[str, list[tuple]]:

@@ -81,6 +81,12 @@ class Repositorio:
             raise ReglaError(f"No existe la reserva {reserva_id}.")
         return self._reserva(fila)
 
+    def cliente_tiene_conflicto(self, cliente_id: int, periodo: Periodo) -> bool:
+        inicio, fin = periodo.textos()
+        return self.con.execute(
+            "SELECT 1 FROM reservas WHERE cliente_id=? AND estado NOT IN ('cancelada','cerrada')"
+            " AND inicio < ? AND fin > ?", (cliente_id, fin, inicio)).fetchone() is not None
+
     def hay_conflicto(self, parking_id: int, periodo: Periodo, excluir_reserva: int | None = None) -> bool:
         inicio, fin = periodo.textos()
         reservas = self.con.execute(
@@ -137,6 +143,9 @@ class Repositorio:
 
     def marcar_liberado(self, parking_id: int) -> None:
         self.con.execute("UPDATE estacionamientos SET estado='liberado' WHERE id=?", (parking_id,))
+
+    def marcar_bloqueado(self, parking_id: int) -> None:
+        self.con.execute("UPDATE estacionamientos SET estado='bloqueado' WHERE id=?", (parking_id,))
 
     def registrar(self, evento: str, ahora: datetime, **datos) -> None:
         registrar(self.con, evento, ahora, confirmar=self.autoconfirmar, **datos)
