@@ -4,6 +4,24 @@ Prototipo en Python para compartir estacionamientos de un edificio: el propietar
 
 Usa solo la libreria estandar de Python (3.10 o superior) y SQLite. No hay nada que instalar.
 
+## Inicio rapido para una demo
+
+Desde la carpeta del proyecto:
+
+```bash
+python demo.py
+```
+
+Abre las tres apps en una sola terminal y deja credenciales conocidas:
+
+| App | Direccion | ID | Clave |
+| --- | --- | --- | --- |
+| Usuario | `http://localhost:8000` | 1 | `cliente-demo-2026` |
+| Propietario | `http://localhost:8001` | 1 | `propietario-demo-2026` |
+| Administrador | `http://localhost:8002` | 1 | `admin-demo-2026` |
+
+Mantén esa terminal abierta mientras uses la demo; presiona `Ctrl+C` para detener las tres apps. La base se crea sola en la misma carpeta. Para una instalacion real, usa `python -m estacionamientos.acceso` y elige tu propia clave de Administrador.
+
 ## Iniciar las tres aplicaciones
 
 Desde la carpeta del proyecto (o `codigo/` dentro del ZIP), configura el acceso de Administrador una vez. El comando pide la clave sin mostrarla. El ID del administrador es **1**.
