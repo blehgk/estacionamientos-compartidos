@@ -60,7 +60,7 @@ Las apps de Usuario y Propietario exponen `GET/POST /solicitar` sin sesion. La s
 | RN02 No superposicion | `Periodo.se_superpone` y `Repositorio.hay_conflicto`: intervalos semiabiertos, una reserva puede empezar justo cuando termina otra. |
 | RN03 Disponibilidad | `Sistema.estacionamientos_compatibles` y `Sistema._apto`: solo `liberado`, no bloqueado y sin conflicto. |
 | RN04 Consistencia de estados | Las operaciones validan el estado antes de modificar la reserva y registran los cambios relevantes en el historial. |
-| RN05 (propia) Reembolso escalonado | `Reserva.reembolso`: 100% si sigue pendiente o con al menos 1 h de aviso, 50% con menos de 1 h de aviso y 0% desde el inicio en reservas asignadas. |
+| RN05 (propia) Reembolso escalonado | `Reserva.reembolso`: una solicitud pendiente devuelve 0 porque no tiene cobro; una reserva asignada devuelve 100% con al menos 1 h de aviso, 50% con menos de 1 h y 0% desde el inicio. |
 | RN05 (propia) Sobreestadia | `Reserva.recargo`: desde el minuto 6 de atraso, $60 por minuto (`60 × (atraso − 5)`). |
 | RN06 Sin superposicion por cliente | `Sistema.reservar` y `Repositorio.cliente_tiene_conflicto`: un cliente no puede tener dos reservas o solicitudes activas en la misma franja. |
 | Duracion y anticipacion | `Sistema.reservar`: 60–120 min; 15 min a 7 dias de anticipacion. Tarifa $30/min. |
@@ -68,7 +68,7 @@ Las apps de Usuario y Propietario exponen `GET/POST /solicitar` sin sesion. La s
 ## 4. Estructura de datos (SQLite, `estacionamientos.db`)
 - `propietarios(id, nombre)`
 - `clientes(id, nombre, credito)`
-- `estacionamientos(id, propietario_id, tipo [normal|comodin], estado [liberado|bloqueado])`
+- `estacionamientos(id, propietario_id, tipo [normal|comodin], estado [liberado|bloqueado], nombre, ubicacion)`
 - `accesos(rol, usuario_id, sal, clave)`: credenciales separadas por rol con hash.
 - `solicitudes_acceso(id, tipo [alta|reset], rol, nombre, usuario_id, token, contacto, detalle, estado [pendiente|aprobada|rechazada], creada, resuelta)`: pedidos publicos de cuenta nueva o recuperacion de clave.
 - `bloqueos(id, parking_id, inicio, fin, motivo)`

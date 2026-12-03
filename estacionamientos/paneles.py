@@ -10,6 +10,11 @@ TITULOS = {"cliente": "Usuario", "propietario": "Propietario", "admin": "Adminis
 
 def _corto(iso: str) -> str:
     return f"{iso[8:10]}-{iso[5:7]} {iso[11:16]}"
+
+
+def _plaza(f) -> str:
+    lugar = f" · {f[5]}" if f[5] else ""
+    return f"#{f[0]} · {f[4]}{lugar} · {f[3]}"
 PAGINAS = {
     "cliente": (
         ("reservar", "Reservar"),
@@ -63,6 +68,7 @@ PAGINA_ACCION = {
         "reasignar": "reservas",
         "salida": "reservas",
         "rechazar": "reservas",
+        "cancelar_reserva": "reservas",
         "crear_plaza": "plazas",
         "disponibilidad": "plazas",
         "crear_cliente": "cuentas",
@@ -89,6 +95,7 @@ CAMPOS = {
     "bloqueo": ("Bloqueo", "select"), "propietario": ("Propietario", "select"),
     "nombre": ("Nombre", "text"), "motivo": ("Motivo (opcional)", "text"),
     "cuenta": ("Cuenta", "select"), "solicitud": ("Solicitud de acceso", "select"),
+    "plaza_nombre": ("Nombre de la plaza", "text"), "plaza_ubicacion": ("Ubicación", "text"),
 }
 OPCIONES = {
     "cliente": {
@@ -109,8 +116,9 @@ OPCIONES = {
         "salida": ("Registrar salida", ("reserva",)),
         "crear_cliente": ("Crear cliente", ("nombre",)),
         "crear_propietario": ("Crear propietario", ("nombre",)),
-        "crear_plaza": ("Vincular nueva plaza", ("propietario",)),
+        "crear_plaza": ("Vincular nueva plaza", ("propietario", "plaza_nombre", "plaza_ubicacion")),
         "rechazar": ("Rechazar solicitud", ("reserva",)),
+        "cancelar_reserva": ("Cancelar reserva", ("reserva",)),
         "disponibilidad": ("Consultar disponibilidad", ("inicio", "fin")),
         "emitir_acceso": ("Emitir o restablecer acceso", ("cuenta",)),
         "aprobar_solicitud": ("Aprobar solicitud", ("solicitud",)),
@@ -128,6 +136,7 @@ CONFIRMAR = {
     ("propietario", "vuelvo_ahora"): "¿Recuperar tu plaza ahora? La reserva en curso se reubicará o cancelará y el crédito no se puede deshacer.",
     ("propietario", "bloquear"): "¿Bloquear esta franja? Las reservas afectadas se reubicarán o cancelarán.",
     ("admin", "rechazar_solicitud"): "¿Rechazar esta solicitud?",
+    ("admin", "cancelar_reserva"): "¿Cancelar esta reserva? Se abonará el crédito que corresponda.",
 }
 
 
@@ -158,7 +167,10 @@ def _operar_usuario(sistema: Sistema, usuario: int, accion: str, form: dict, aho
     if importe != int(form["importe"]):
         raise ReglaError("El importe cambio. Consulta la cancelacion de nuevo.")
     sistema.cancelar(reserva.id, ahora)
-    return f"Reserva {reserva.id} cancelada. Credito abonado: {clp(importe)}.", None
+    if reserva.estado == "pendiente":
+        return (f"Reserva {reserva.id} cancelada. No se abona crédito porque la solicitud "
+                "no tenía cobro."), None
+    return f"Reserva {reserva.id} cancelada. Crédito abonado: {clp(importe)}.", None
 
 
 def _operar_propietario(sistema: Sistema, usuario: int, accion: str, form: dict, ahora) -> str:
@@ -249,10 +261,18 @@ def operar_admin(con, sistema: Sistema, accion: str, form: dict, ahora) -> str:
         return _credenciales(rol, usuario, clave, nombre, f"{estado} Contacto: {fila['contacto']}.")
 
     if accion == "crear_plaza":
-        plaza = sistema.crear_estacionamiento(leer_id(form["propietario"]), ahora)
+        plaza = sistema.crear_estacionamiento(
+            leer_id(form["propietario"]), ahora,
+            form.get("plaza_nombre", ""), form.get("plaza_ubicacion", ""))
         return f"Estacionamiento {plaza} vinculado. El propietario puede ofrecerlo desde su app."
 
     reserva = leer_id(form["reserva"])
+    if accion == "cancelar_reserva":
+        estado = sistema.repo.reserva(reserva).estado
+        if estado not in {"pendiente", "confirmada", "reubicada"}:
+            raise ReglaError("Solo se cancelan reservas pendientes, confirmadas o reubicadas.")
+        credito = sistema.cancelar(reserva, ahora, detalle="cancelacion administrativa")
+        return f"Reserva {reserva} cancelada. Crédito abonado: {clp(credito)}."
     if accion == "salida":
         recargo = sistema.registrar_salida(reserva, ahora)
         return f"Reserva {reserva} cerrada. Recargo: {clp(recargo)}."
@@ -340,21 +360,24 @@ def panel_data(con, rol: str, usuario: int, ahora, pagina: str | None = None) ->
                           AND r.estado IN ('confirmada','reubicada','en_curso'))
              THEN 'sin salida'
              WHEN e.estado='liberado' THEN 'ofrecida'
-             ELSE 'sin oferta' END
+             ELSE 'sin oferta' END,
+        COALESCE(NULLIF(e.nombre,''), 'Plaza ' || e.id), COALESCE(e.ubicacion,'')
         FROM estacionamientos e LEFT JOIN propietarios p ON p.id=e.propietario_id
         WHERE (?='admin' OR e.propietario_id=?) ORDER BY e.id
     """, ahora_txt, ahora_txt, ahora_txt, ahora_txt, ahora_txt, rol, usuario)
-    opciones["plaza"] = [(f[0], f"Plaza {f[0]} · {f[2]} · {f[3]}") for f in plazas]
+    opciones["plaza"] = [(f[0], _plaza(f)) for f in plazas]
     if rol == "propietario":
-        opciones["publicar_plaza"] = [(f[0], f"Plaza {f[0]} · {f[2]} · {f[3]}")
+        opciones["publicar_plaza"] = [(f[0], _plaza(f))
                                       for f in plazas if f[3] == "sin oferta"]
-        opciones["retirar_plaza"] = [(f[0], f"Plaza {f[0]} · {f[2]} · {f[3]}")
+        opciones["retirar_plaza"] = [(f[0], _plaza(f))
                                      for f in plazas if f[3] != "sin oferta"]
     if rol == "admin":
-        tablas.append(("plazas", "Estacionamientos", ("#", "Propietario", "Tipo", "Estado actual"), plazas))
+        tablas.append(("plazas", "Estacionamientos",
+                       ("#", "Plaza", "Propietario", "Ubicación", "Tipo", "Estado actual"),
+                       [(f[0], f[4], f[1], f[5], f[2], f[3]) for f in plazas]))
     else:
-        tablas.append(("plazas", "Mis plazas", ("#", "Tipo", "Estado actual"),
-                       [(f[0], f[2], f[3]) for f in plazas]))
+        tablas.append(("plazas", "Mis plazas", ("#", "Plaza", "Ubicación", "Tipo", "Estado actual"),
+                       [(f[0], f[4], f[5], f[2], f[3]) for f in plazas]))
     bloqueos = _filas(con, """SELECT b.id,b.parking_id,b.inicio,b.fin,b.motivo FROM bloqueos b
         JOIN estacionamientos e ON e.id=b.parking_id
         WHERE (?='admin' OR e.propietario_id=?) AND b.fin>? ORDER BY b.inicio,b.id
@@ -380,12 +403,14 @@ def panel_data(con, rol: str, usuario: int, ahora, pagina: str | None = None) ->
         opciones["salida_reserva"] = [(f[0], etiqueta(f))
                                      for f in reservas if f[5] in {"confirmada", "reubicada", "en curso", "sin salida"}
                                      and f[3] <= ahora_txt]
-        opciones["asignar_plaza"] = [(f[0], f"Plaza {f[0]} · {f[3]}")
+        opciones["asignar_plaza"] = [(f[0], _plaza(f))
                                      for f in plazas if f[2] == "normal" and f[3] != "sin oferta"]
-        opciones["reasignar_plaza"] = [(f[0], f"Plaza {f[0]} · {f[2]} · {f[3]}")
+        opciones["reasignar_plaza"] = [(f[0], _plaza(f))
                                       for f in plazas if f[3] != "sin oferta"]
         opciones["rechazar_reserva"] = [(f[0], etiqueta(f))
                                        for f in reservas if f[5] in {"pendiente", "vencida"}]
+        opciones["cancelar_reserva"] = [(f[0], etiqueta(f))
+                                       for f in reservas if f[5] in {"pendiente", "confirmada", "reubicada", "en curso"}]
         opciones["reserva"] = [(f[0], f"#{f[0]} · {f[1]} · {f[5]}")
                                for f in reservas if f[5] not in {"cerrada", "cancelada"}]
         usuarios = _filas(con, """SELECT 'cliente', c.id, c.nombre,

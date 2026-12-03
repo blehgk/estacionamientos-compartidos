@@ -33,10 +33,11 @@ class Repositorio:
     def existe_cliente(self, cliente_id: int) -> bool:
         return self.con.execute("SELECT 1 FROM clientes WHERE id=?", (cliente_id,)).fetchone() is not None
 
-    def crear_estacionamiento(self, propietario_id: int) -> int:
+    def crear_estacionamiento(self, propietario_id: int, nombre: str = "", ubicacion: str = "") -> int:
         fila = self.con.execute(
-            "INSERT INTO estacionamientos (propietario_id, tipo, estado)"
-            " SELECT id, 'normal', 'bloqueado' FROM propietarios WHERE id=?", (propietario_id,))
+            "INSERT INTO estacionamientos (propietario_id, tipo, estado, nombre, ubicacion)"
+            " SELECT id, 'normal', 'bloqueado', ?, ? FROM propietarios WHERE id=?",
+            (nombre, ubicacion, propietario_id))
         if not fila.rowcount:
             raise ReglaError("No existe ese propietario.")
         return fila.lastrowid

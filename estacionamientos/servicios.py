@@ -196,9 +196,13 @@ class Sistema:
             raise ReglaError("Escribe un nombre válido.")
         return self.repo.crear_usuario(tipo, nombre)
 
-    def crear_estacionamiento(self, propietario_id: int, ahora: datetime) -> int:
-        plaza = self.repo.crear_estacionamiento(propietario_id)
-        self.repo.registrar("plaza_creada", ahora, parking_id=plaza, estado="bloqueado")
+    def crear_estacionamiento(self, propietario_id: int, ahora: datetime,
+                              nombre: str = "", ubicacion: str = "") -> int:
+        nombre = nombre.strip()[:60]
+        ubicacion = ubicacion.strip()[:80]
+        plaza = self.repo.crear_estacionamiento(propietario_id, nombre, ubicacion)
+        self.repo.registrar("plaza_creada", ahora, parking_id=plaza, estado="bloqueado",
+                            detalle=" · ".join(parte for parte in (nombre, ubicacion) if parte))
         return plaza
 
     def asignar(self, reserva_id: int, parking_id: int, ahora: datetime) -> None:

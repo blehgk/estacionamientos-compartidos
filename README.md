@@ -77,7 +77,7 @@ En una reserva pendiente, el estacionamiento aparece como `None` porque todavia 
 | --- | --- |
 | Usuario | **Reservar:** consulta disponibilidad y solicita. **Mis reservas:** sigue la confirmacion y revisa el monto antes de cancelar. **Mi actividad:** ve base, recargo, credito y total de sus reservas. |
 | Propietario | **Mis plazas:** ofrece o retira la oferta de sus plazas. **Bloqueos:** bloquea por horario y retira una franja puntual. **Reservas y actividad:** usa Vuelvo ahora y revisa reservas e historial. |
-| Administrador | **Reservas:** asigna o reasigna, resuelve pendientes sin plaza y registra salidas. **Plazas:** vincula plazas y revisa disponibilidad y bloqueos. **Cuentas y accesos:** crea clientes y propietarios, aprueba solicitudes, emite accesos y restablece claves. |
+| Administrador | **Reservas:** asigna, reasigna o cancela, resuelve pendientes sin plaza y registra salidas. **Plazas:** vincula plazas y revisa disponibilidad y bloqueos. **Cuentas y accesos:** crea clientes y propietarios, aprueba solicitudes, emite accesos y restablece claves. |
 
 ### Alta de un cliente o propietario
 
@@ -85,7 +85,7 @@ En Administrador, elige **Crear cliente** o **Crear propietario**. En terminal, 
 
 Tambien puedes recibir una solicitud desde **Solicita acceso** en la app de Usuario o Propietario. En **Cuentas y accesos** aparece la tabla de solicitudes pendientes; usa **Aprobar solicitud** para crear la cuenta o restablecer la clave, o **Rechazar solicitud** para descartarla.
 
-Para un propietario, usa luego **Vincular nueva plaza** y selecciona su ficha. En su app aparecera la plaza como **sin oferta** hasta que el propietario la ofrezca. **Ofrecer plaza** conserva las franjas de bloqueo. **Retirar un bloqueo** elimina solamente el intervalo seleccionado.
+Para un propietario, usa luego **Vincular nueva plaza**, selecciona su ficha e indica nombre y ubicacion. En su app aparecera la plaza como **sin oferta** hasta que el propietario la ofrezca. **Ofrecer plaza** conserva las franjas de bloqueo. **Retirar un bloqueo** elimina solamente el intervalo seleccionado.
 
 ## Reglas de negocio
 
@@ -94,7 +94,7 @@ Para un propietario, usa luego **Vincular nueva plaza** y selecciona su ficha. E
 - Un cliente tampoco puede tener dos reservas o solicitudes activas en la misma franja.
 - Solo se reserva un estacionamiento ofrecido y sin bloqueos para la franja solicitada. Una solicitud pendiente requiere confirmacion de Administracion. La asignacion y reasignacion rechazan reservas vencidas.
 - Duracion de 1 a 2 horas, con anticipacion de 15 minutos a 7 dias. Tarifa de $30 por minuto.
-- Cancelacion: reembolso del 100% hasta 1 hora antes, 50% desde ahi hasta el inicio y 0% despues.
+- Cancelacion: una solicitud pendiente no genera credito porque todavia no tiene cobro. Una reserva asignada devuelve el 100% hasta 1 hora antes, 50% desde ahi hasta el inicio y 0% despues.
 - Sobreestadia: desde el minuto 6 de atraso, $60 por minuto.
 
 ## Estructura

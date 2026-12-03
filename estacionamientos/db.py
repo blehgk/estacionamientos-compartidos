@@ -11,7 +11,8 @@ CREATE TABLE IF NOT EXISTS clientes (
 CREATE TABLE IF NOT EXISTS estacionamientos (
     id INTEGER PRIMARY KEY, propietario_id INTEGER,
     tipo TEXT NOT NULL CHECK (tipo IN ('normal','comodin')),
-    estado TEXT NOT NULL CHECK (estado IN ('liberado','bloqueado')));
+    estado TEXT NOT NULL CHECK (estado IN ('liberado','bloqueado')),
+    nombre TEXT, ubicacion TEXT);
 CREATE TABLE IF NOT EXISTS bloqueos (
     id INTEGER PRIMARY KEY, parking_id INTEGER NOT NULL,
     inicio TEXT NOT NULL, fin TEXT NOT NULL, motivo TEXT);
@@ -49,7 +50,11 @@ def conectar(ruta: str = "estacionamientos.db") -> sqlite3.Connection:
     columnas = {fila[1] for fila in con.execute("PRAGMA table_info(solicitudes_acceso)")}
     if "token" not in columnas:
         con.execute("ALTER TABLE solicitudes_acceso ADD COLUMN token TEXT")
-        con.commit()
+    columnas_plazas = {fila[1] for fila in con.execute("PRAGMA table_info(estacionamientos)")}
+    for columna in ("nombre", "ubicacion"):
+        if columna not in columnas_plazas:
+            con.execute(f"ALTER TABLE estacionamientos ADD COLUMN {columna} TEXT")
+    con.commit()
     return con
 
 
@@ -67,8 +72,11 @@ def sembrar(con) -> None:
             [(1, "Cliente 1"), (2, "Cliente 2")],
         )
         con.executemany(
-            "INSERT INTO estacionamientos (id, propietario_id, tipo, estado) VALUES (?, ?, ?, 'liberado')",
-            [(1, 1, "normal"), (2, 2, "normal"), (3, None, "comodin")],
+            "INSERT INTO estacionamientos (id, propietario_id, tipo, estado, nombre, ubicacion)"
+            " VALUES (?, ?, ?, 'liberado', ?, ?)",
+            [(1, 1, "normal", "Plaza 1", "Nivel -1"),
+             (2, 2, "normal", "Plaza 2", "Nivel -1"),
+             (3, None, "comodin", "Comodín", "Reubicaciones")],
         )
 
 

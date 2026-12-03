@@ -70,8 +70,12 @@ class Reserva:
         return self.estado in ESTADOS_ACTIVOS
 
     def reembolso(self, ahora: datetime) -> int:
-        """100% si aun no se asigna o hasta 1 hora antes del inicio, 50% hasta el inicio y 0% despues."""
-        if self.estado == "pendiente" or self.periodo.inicio - ahora >= timedelta(hours=1):
+        """Sin cobro no hay reembolso: una solicitud pendiente devuelve 0.
+        Una reserva asignada devuelve 100% hasta 1 hora antes, 50% hasta el inicio
+        y 0% despues."""
+        if self.estado == "pendiente":
+            return 0
+        if self.periodo.inicio - ahora >= timedelta(hours=1):
             return self.monto
         if ahora < self.periodo.inicio:
             return self.monto // 2
