@@ -2,9 +2,11 @@
 
 **Informe final — Opción A: dashboard operacional y económico**
 
+Universidad San Sebastián
+
 Proyecto de ciclo básico de Ingeniería Civil Informática · HEI ICIF 2026
 
-Integrantes: _(completar)_ · Sección: _(completar)_ · Sede: _(completar)_
+Integrantes: Mathias Bravo, Franco Maripil, Vicente Maripil, José Palma · Sección: _(completar)_ · Sede: _(completar)_
 
 Fecha: 3 de diciembre de 2026
 

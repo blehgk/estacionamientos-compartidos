@@ -270,13 +270,13 @@ No se envían correos, SMS ni notificaciones push a los usuarios: el aviso llega
 | `estacionamientos/dashboard.py` | Cinco KPI, tres gráficos y reparto de ingresos, calculados en cada consulta. |
 | `estacionamientos/ficticio.py` | Genera el historial ficticio de demostracion, marcado como tal. |
 | `verificar_entrega.py` | Mide el avance contra la rubrica: ejecuta el sistema y estima el puntaje. |
-| `generar_informe.py` | Convierte `docs/informe_final.md` en `docs/informe_final.docx` con la pauta de formato. |
+| `generar_informe.py` | Convierte `docs/informe_final.md` en `docs/informe_final.docx` con la pauta de formato; el PDF final se exporta desde Word. |
 | `generar_guias.py` | Genera las tres guias ilustradas en PDF a partir de las pantallas y reglas del sistema. |
 | `docs/guias/` | Una guia por rol: Usuario, Propietario y Administrador (6, 6 y 7 paginas). |
 | `analisis/` | Datos originales, scripts y figuras del analisis economico. |
 | `docs/documento_tecnico.md` | Modulos, funcionalidades, reglas de negocio y estructura de datos. |
 | `docs/dashboard.md` | KPI, gráficos, filtros, historial ficticio y prueba antes / después. |
-| `docs/informe_final.md` y `.docx` | Informe final de nueve secciones, con formato de la pauta. |
+| `docs/informe_final.md`, `.docx` y `.pdf` | Informe final de nueve secciones, con formato de la pauta. |
 | `docs/guion_presentacion.md` | Guion de la presentacion de 20 minutos, con plan B. |
 | `docs/defensa.md` | Cuarenta preguntas probables con respuesta asignada por integrante. |
 | `REVISION/DISENO.md` | Tokens, componentes y reglas de continuidad visual. |

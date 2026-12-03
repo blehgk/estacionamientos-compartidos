@@ -3,6 +3,7 @@
 Papel carta, margenes de 2,5 cm, Calibri 12, interlineado sencillo, texto
 justificado, numeracion de paginas desde la segunda hoja y figuras del analisis.
 """
+
 import re
 from pathlib import Path
 
@@ -20,23 +21,40 @@ FIGURAS = RAIZ / "analisis" / "programa" / "figuras"
 
 # Figura que se inserta despues de cada subtitulo, en orden de aparicion.
 INSERTOS = {
-    "3.1 Política de oferta": ("fig4_ranking_estacionamientos.png",
-        "Figura {n}. Ranking de estacionamientos por disponibilidad histórica y nivel de confianza."),
-    "4.2 Función de disponibilidad": ("fig1_disponibilidad_hora.png",
-        "Figura {n}. Disponibilidad promedio por bloque horario en los veinte días observados."),
-    "4.3 Pendientes": ("fig3_heatmap.png",
-        "Figura {n}. Mapa de calor de disponibilidad por día de la semana y bloque horario."),
-    "4.5 Estimación económica y cota superior": ("fig5_cascada_ingresos.png",
-        "Figura {n}. Cascada desde la cota superior teórica hasta el ingreso de los propietarios."),
-    "4.6 Frontera ingreso–riesgo": ("fig6_frontera_ingreso_riesgo.png",
-        "Figura {n}. Frontera ingreso–riesgo de las 48 configuraciones evaluadas fuera de muestra."),
-    "5.1 Arquitectura": ("fig7_flujo_sistema.png",
-        "Figura {n}. Flujo del sistema: propietario, cliente y administración sobre una base común."),
+    "3.1 Política de oferta": (
+        "fig4_ranking_estacionamientos.png",
+        "Figura {n}. Ranking de estacionamientos por disponibilidad histórica y nivel de confianza.",
+    ),
+    "4.2 Función de disponibilidad": (
+        "fig1_disponibilidad_hora.png",
+        "Figura {n}. Disponibilidad promedio por bloque horario en los veinte días observados.",
+    ),
+    "4.3 Pendientes": (
+        "fig3_heatmap.png",
+        "Figura {n}. Mapa de calor de disponibilidad por día de la semana y bloque horario.",
+    ),
+    "4.5 Estimación económica y cota superior": (
+        "fig5_cascada_ingresos.png",
+        "Figura {n}. Cascada desde la cota superior teórica hasta el ingreso de los propietarios.",
+    ),
+    "4.6 Frontera ingreso–riesgo": (
+        "fig6_frontera_ingreso_riesgo.png",
+        "Figura {n}. Frontera ingreso–riesgo de las 48 configuraciones evaluadas fuera de muestra.",
+    ),
+    "5.1 Arquitectura": (
+        "fig7_flujo_sistema.png",
+        "Figura {n}. Flujo del sistema: propietario, cliente y administración sobre una base común.",
+    ),
 }
 
 
-def _fuente(parrafo, tamano: int = 12, negrita: bool = False, cursiva: bool = False,
-            monoespaciado: bool = False):
+def _fuente(
+    parrafo,
+    tamano: int = 12,
+    negrita: bool = False,
+    cursiva: bool = False,
+    monoespaciado: bool = False,
+):
     for corrida in parrafo.runs:
         corrida.font.size = Pt(tamano)
         corrida.font.bold = negrita or corrida.font.bold
@@ -60,8 +78,16 @@ def _trozos(texto: str):
             yield parte, False, False, False
 
 
-def parrafo(doc, texto: str, tamano: int = 12, justificar: bool = True, negrita: bool = False,
-            cursiva: bool = False, espacio: int = 6, sangria: bool = False):
+def parrafo(
+    doc,
+    texto: str,
+    tamano: int = 12,
+    justificar: bool = True,
+    negrita: bool = False,
+    cursiva: bool = False,
+    espacio: int = 6,
+    sangria: bool = False,
+):
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY if justificar else WD_ALIGN_PARAGRAPH.LEFT
     p.paragraph_format.line_spacing = 1.0
@@ -83,6 +109,11 @@ def tabla(doc, filas: list[list[str]]):
     tabla_doc.style = "Table Grid"
     for indice, fila in enumerate(filas):
         celdas = tabla_doc.add_row().cells
+        fila_doc = tabla_doc.rows[-1]
+        tr_pr = fila_doc._tr.get_or_add_trPr()
+        tr_pr.append(OxmlElement("w:cantSplit"))
+        if indice == 0:
+            tr_pr.append(OxmlElement("w:tblHeader"))
         for posicion in range(columnas):
             texto = fila[posicion] if posicion < len(fila) else ""
             celda = celdas[posicion]
@@ -122,10 +153,12 @@ def portada(doc, lineas: list[str]):
     parrafo(doc, lineas[0], tamano=20, justificar=False, negrita=True, espacio=12)
     for linea in lineas[1:]:
         parrafo(doc, linea, tamano=12, justificar=False, espacio=10)
-    for linea in ("Integrantes: ______________________________",
-                  "Sección: ______     Sede: ______________________",
-                  "Opción elegida: A — Dashboard operacional y económico",
-                  "Fecha de entrega: 3 de diciembre de 2026"):
+    for linea in (
+        "Integrantes: Mathias Bravo, Franco Maripil, Vicente Maripil, José Palma",
+        "Sección: ______     Sede: ______________________",
+        "Opción elegida: A — Dashboard operacional y económico",
+        "Fecha de entrega: 3 de diciembre de 2026",
+    ):
         parrafo(doc, linea, tamano=12, justificar=False, espacio=10)
     doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
 
@@ -133,6 +166,16 @@ def portada(doc, lineas: list[str]):
 def main() -> None:
     lineas = ENTRADA.read_text(encoding="utf-8").splitlines()
     doc = Document()
+    doc.core_properties.title = (
+        "Estacionamientos compartidos en edificios residenciales"
+    )
+    doc.core_properties.subject = (
+        "Informe final — Opción A: dashboard operacional y económico"
+    )
+    doc.core_properties.author = (
+        "Mathias Bravo, Franco Maripil, Vicente Maripil, José Palma"
+    )
+    doc.core_properties.comments = "Universidad San Sebastián · HEI ICIF 2026"
     seccion = doc.sections[0]
     seccion.page_width, seccion.page_height = Inches(8.5), Inches(11)
     for lado in ("top_margin", "bottom_margin", "left_margin", "right_margin"):
@@ -146,12 +189,17 @@ def main() -> None:
 
     # portada: todo hasta la primera linea horizontal
     fin_portada = lineas.index("---")
-    cabecera = [l.strip().lstrip("# ").strip() for l in lineas[:fin_portada] if l.strip()]
-    cabecera = [l.replace("**", "") for l in cabecera
-                if not l.lower().startswith(("integrantes", "sección", "seccion", "fecha"))]
+    cabecera = [
+        l.strip().lstrip("# ").strip() for l in lineas[:fin_portada] if l.strip()
+    ]
+    cabecera = [
+        l.replace("**", "")
+        for l in cabecera
+        if not l.lower().startswith(("integrantes", "sección", "seccion", "fecha"))
+    ]
     portada(doc, cabecera[:1] + cabecera[1:])
 
-    cuerpo = lineas[fin_portada + 1:]
+    cuerpo = lineas[fin_portada + 1 :]
     figuras = 0
     pendiente_figura = None
     i = 0
@@ -176,7 +224,11 @@ def main() -> None:
             p.paragraph_format.space_after = Pt(8)
             p.paragraph_format.keep_with_next = True
             corrida = p.add_run(titulo)
-            corrida.font.size, corrida.font.bold, corrida.font.name = Pt(12), True, "Calibri"
+            corrida.font.size, corrida.font.bold, corrida.font.name = (
+                Pt(12),
+                True,
+                "Calibri",
+            )
             i += 1
             continue
         if linea.startswith("### "):
@@ -186,14 +238,24 @@ def main() -> None:
             p.paragraph_format.space_after = Pt(4)
             p.paragraph_format.keep_with_next = True
             corrida = p.add_run(titulo)
-            corrida.font.size, corrida.font.bold, corrida.font.name = Pt(12), True, "Calibri"
+            corrida.font.size, corrida.font.bold, corrida.font.name = (
+                Pt(12),
+                True,
+                "Calibri",
+            )
             for clave, (imagen, leyenda) in INSERTOS.items():
                 if titulo.startswith(clave) and (FIGURAS / imagen).is_file():
                     figuras += 1
                     doc.add_picture(str(FIGURAS / imagen), width=Cm(14.5))
                     doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
-                    parrafo(doc, leyenda.format(n=figuras), tamano=10, justificar=False,
-                            cursiva=True, espacio=10)
+                    parrafo(
+                        doc,
+                        leyenda.format(n=figuras),
+                        tamano=10,
+                        justificar=False,
+                        cursiva=True,
+                        espacio=10,
+                    )
             i += 1
             continue
         if linea.startswith("|"):
