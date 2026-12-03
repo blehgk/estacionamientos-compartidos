@@ -160,8 +160,8 @@ def portada(doc, lineas: list[str]):
         parrafo(doc, linea, tamano=12, justificar=False, espacio=10)
     for linea in (
         "Integrantes: Mathias Bravo, Franco Maripil, Vicente Maripil, José Palma",
-        "Sección: ______     Sede: ______________________",
-        "Opción elegida: A — Dashboard operacional y económico",
+        "NRC: 14908 · Profesora: Maritza Silva Acuña",
+        "Sede: Bellavista",
         "Fecha de entrega: 3 de diciembre de 2026",
     ):
         parrafo(doc, linea, tamano=12, justificar=False, espacio=10)
@@ -175,7 +175,7 @@ def main() -> None:
         "Estacionamientos compartidos en edificios residenciales"
     )
     doc.core_properties.subject = (
-        "Informe final — Opción A: dashboard operacional y económico"
+        "Informe final. Opción A: dashboard operacional y económico"
     )
     doc.core_properties.author = (
         "Mathias Bravo, Franco Maripil, Vicente Maripil, José Palma"
@@ -211,7 +211,9 @@ def main() -> None:
 
     def volcar() -> None:
         if buffer:
-            parrafo(doc, " ".join(buffer))
+            texto = " ".join(buffer)
+            largo = any(len(t) > 24 for t in re.findall(r"`([^`]+)`", texto))
+            parrafo(doc, texto, justificar=not largo)
             buffer.clear()
 
     i = 0

@@ -1,12 +1,12 @@
 # Estacionamientos compartidos en edificios residenciales
 
-**Informe final — Opción A: dashboard operacional y económico**
+**Informe final. Opción A: dashboard operacional y económico**
 
 Universidad San Sebastián
 
 Proyecto de ciclo básico de Ingeniería Civil Informática · HEI ICIF 2026
 
-Integrantes: Mathias Bravo, Franco Maripil, Vicente Maripil, José Palma · Sección: _(completar)_ · Sede: _(completar)_
+Integrantes: Mathias Bravo, Franco Maripil, Vicente Maripil, José Palma · NRC: 14908 · Profesora: Maritza Silva Acuña · Sede: Bellavista
 
 Fecha: 3 de diciembre de 2026
 
@@ -797,16 +797,16 @@ lo que habrá que mover.
 ## Referencias
 
 HEI ICIF. (2026). *Caso de gestión de estacionamiento* [Documento del curso].
-Institución académica.
+Universidad San Sebastián.
 
 HEI ICIF. (2026). *Lineamientos de la entrega final* [Documento del curso].
-Institución académica.
+Universidad San Sebastián.
 
 HEI ICIF. (2026). *Pauta de informe y presentación final* [Documento del curso].
-Institución académica.
+Universidad San Sebastián.
 
 HEI ICIF. (2026). *Rúbrica de evaluación de la entrega final* [Documento del curso].
-Institución académica.
+Universidad San Sebastián.
 
 Python Software Foundation. (2026). *Python 3* (Versión 3.10 o superior) [Software].
 https://www.python.org
@@ -829,8 +829,6 @@ y la validación de cada cifra fueron realizadas y verificadas por los integrant
 Todas las cifras del informe provienen de `analisis/Analisis_Estacionamientos.xlsx`
 y del sistema en `estacionamientos/`, y pueden reproducirse con
 `python verificar_entrega.py` y con los scripts de `analisis/programa/`.
-
-_(Ajustar esta declaración a las indicaciones específicas de la asignatura.)_
 
 ## Anexo A. Instrucciones de ejecución
 
