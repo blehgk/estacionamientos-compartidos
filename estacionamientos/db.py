@@ -16,9 +16,18 @@ CREATE TABLE IF NOT EXISTS estacionamientos (
 CREATE TABLE IF NOT EXISTS bloqueos (
     id INTEGER PRIMARY KEY, parking_id INTEGER NOT NULL,
     inicio TEXT NOT NULL, fin TEXT NOT NULL, motivo TEXT);
+CREATE TABLE IF NOT EXISTS horarios (
+    id INTEGER PRIMARY KEY, parking_id INTEGER NOT NULL,
+    dia INTEGER NOT NULL CHECK (dia BETWEEN 0 AND 6),
+    desde TEXT NOT NULL, hasta TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS reservas (
     id INTEGER PRIMARY KEY, parking_id INTEGER, cliente_id INTEGER NOT NULL,
-    inicio TEXT NOT NULL, fin TEXT NOT NULL, estado TEXT NOT NULL, monto INTEGER NOT NULL);
+    inicio TEXT NOT NULL, fin TEXT NOT NULL, estado TEXT NOT NULL, monto INTEGER NOT NULL,
+    garantia INTEGER NOT NULL DEFAULT 0, llegada TEXT,
+    origen TEXT NOT NULL DEFAULT 'real');
+CREATE TABLE IF NOT EXISTS movimientos (
+    id INTEGER PRIMARY KEY, ts TEXT NOT NULL, cliente_id INTEGER NOT NULL, reserva_id INTEGER,
+    tipo TEXT NOT NULL, monto INTEGER NOT NULL, detalle TEXT);
 CREATE TABLE IF NOT EXISTS accesos (
     rol TEXT NOT NULL CHECK (rol IN ('admin','cliente','propietario')),
     usuario_id INTEGER NOT NULL,
@@ -39,7 +48,8 @@ CREATE TABLE IF NOT EXISTS solicitudes_acceso (
 CREATE TABLE IF NOT EXISTS historial (
     id INTEGER PRIMARY KEY, ts TEXT NOT NULL, evento TEXT NOT NULL,
     reserva_id INTEGER, parking_id INTEGER, propietario_id INTEGER, cliente_id INTEGER,
-    inicio TEXT, fin TEXT, estado TEXT, valor INTEGER NOT NULL DEFAULT 0, detalle TEXT);
+    inicio TEXT, fin TEXT, estado TEXT, valor INTEGER NOT NULL DEFAULT 0, detalle TEXT,
+    origen TEXT NOT NULL DEFAULT 'real');
 """
 
 
@@ -54,6 +64,14 @@ def conectar(ruta: str = "estacionamientos.db") -> sqlite3.Connection:
     for columna in ("nombre", "ubicacion"):
         if columna not in columnas_plazas:
             con.execute(f"ALTER TABLE estacionamientos ADD COLUMN {columna} TEXT")
+    for tabla in ("reservas", "historial"):
+        columnas_tabla = {fila[1] for fila in con.execute(f"PRAGMA table_info({tabla})")}
+        if "origen" not in columnas_tabla:
+            con.execute(f"ALTER TABLE {tabla} ADD COLUMN origen TEXT NOT NULL DEFAULT 'real'")
+    columnas_reservas = {fila[1] for fila in con.execute("PRAGMA table_info(reservas)")}
+    for columna, definicion in (("garantia", "INTEGER NOT NULL DEFAULT 0"), ("llegada", "TEXT")):
+        if columna not in columnas_reservas:
+            con.execute(f"ALTER TABLE reservas ADD COLUMN {columna} {definicion}")
     con.commit()
     return con
 
@@ -61,18 +79,26 @@ def conectar(ruta: str = "estacionamientos.db") -> sqlite3.Connection:
 def sembrar(con) -> None:
     with con:
         con.execute("BEGIN IMMEDIATE")
-        if con.execute("SELECT COUNT(*) FROM estacionamientos").fetchone()[0]:
-            return
         con.executemany(
-            "INSERT INTO propietarios (id, nombre) VALUES (?, ?)",
+            "INSERT OR IGNORE INTO propietarios (id, nombre) VALUES (?, ?)",
             [(1, "Propietario 1"), (2, "Propietario 2")],
         )
         con.executemany(
-            "INSERT INTO clientes (id, nombre) VALUES (?, ?)",
-            [(1, "Cliente 1"), (2, "Cliente 2")],
+            "INSERT OR IGNORE INTO clientes (id, nombre) VALUES (?, ?)",
+            [(1, "Cliente 1"), (2, "Cliente 2"), (3, "Cliente 3")],
         )
+        # Saldo de demostracion para la cuenta de Usuario de la demo (ID 3).
+        # Se entrega una sola vez, para que una recarga real no se repita.
+        if not con.execute(
+            "SELECT 1 FROM movimientos WHERE cliente_id=3 AND tipo='recarga' LIMIT 1"
+        ).fetchone():
+            con.execute("UPDATE clientes SET credito = credito + 20000 WHERE id=3")
+            con.execute(
+                "INSERT INTO movimientos (ts, cliente_id, tipo, monto, detalle)"
+                " VALUES (?, 3, 'recarga', 20000, ?)",
+                (datetime.now().isoformat(timespec="minutes"), "saldo inicial de demostracion"))
         con.executemany(
-            "INSERT INTO estacionamientos (id, propietario_id, tipo, estado, nombre, ubicacion)"
+            "INSERT OR IGNORE INTO estacionamientos (id, propietario_id, tipo, estado, nombre, ubicacion)"
             " VALUES (?, ?, ?, 'liberado', ?, ?)",
             [(1, 1, "normal", "Plaza 1", "Nivel -1"),
              (2, 2, "normal", "Plaza 2", "Nivel -1"),
@@ -82,7 +108,7 @@ def sembrar(con) -> None:
 
 def registrar(con, evento: str, ahora: datetime, reserva_id=None, parking_id=None,
               cliente_id=None, inicio=None, fin=None, estado=None, valor=0, detalle="",
-              propietario_id=None, confirmar=True) -> None:
+              propietario_id=None, confirmar=True, origen="real") -> None:
     propietario = propietario_id
     if propietario is None and parking_id is not None:
         fila = con.execute(
@@ -91,9 +117,9 @@ def registrar(con, evento: str, ahora: datetime, reserva_id=None, parking_id=Non
         propietario = fila["propietario_id"] if fila else None
     con.execute(
         "INSERT INTO historial (ts, evento, reserva_id, parking_id, propietario_id, cliente_id,"
-        " inicio, fin, estado, valor, detalle) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+        " inicio, fin, estado, valor, detalle, origen) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
         (ahora.isoformat(timespec="minutes"), evento, reserva_id, parking_id, propietario,
-         cliente_id, inicio, fin, estado, valor, detalle),
+         cliente_id, inicio, fin, estado, valor, detalle, origen),
     )
     if confirmar:
         con.commit()

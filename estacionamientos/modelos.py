@@ -64,10 +64,16 @@ class Reserva:
     periodo: Periodo
     estado: str
     monto: int
+    garantia: int = 0
+    llegada: str | None = None
 
     @property
     def esta_activa(self) -> bool:
         return self.estado in ESTADOS_ACTIVOS
+
+    @property
+    def llego(self) -> bool:
+        return bool(self.llegada)
 
     def reembolso(self, ahora: datetime) -> int:
         """Sin cobro no hay reembolso: una solicitud pendiente devuelve 0.

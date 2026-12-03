@@ -1,5 +1,5 @@
 """Acceso a datos: traduce entre filas SQLite y las entidades del dominio."""
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from .db import registrar
 from .modelos import ESTADOS_ACTIVOS, Estacionamiento, Periodo, ReglaError, Reserva
@@ -15,7 +15,8 @@ class Repositorio:
     @staticmethod
     def _reserva(fila) -> Reserva:
         return Reserva(fila["id"], fila["parking_id"], fila["cliente_id"],
-                       Periodo.desde_texto(fila["inicio"], fila["fin"]), fila["estado"], fila["monto"])
+                       Periodo.desde_texto(fila["inicio"], fila["fin"]), fila["estado"],
+                       fila["monto"], fila["garantia"], fila["llegada"])
 
     @staticmethod
     def _estacionamiento(fila) -> Estacionamiento:
@@ -88,23 +89,84 @@ class Repositorio:
             "SELECT 1 FROM reservas WHERE cliente_id=? AND estado NOT IN ('cancelada','cerrada')"
             " AND inicio < ? AND fin > ?", (cliente_id, fin, inicio)).fetchone() is not None
 
-    def hay_conflicto(self, parking_id: int, periodo: Periodo, excluir_reserva: int | None = None) -> bool:
+    def hay_conflicto(self, parking_id: int, periodo: Periodo, excluir_reserva: int | None = None,
+                      buffer_min: int = 0) -> bool:
         inicio, fin = periodo.textos()
+        if buffer_min:
+            desde = (periodo.inicio - timedelta(minutes=buffer_min)).isoformat(timespec="minutes")
+            hasta = (periodo.fin + timedelta(minutes=buffer_min)).isoformat(timespec="minutes")
+        else:
+            desde, hasta = inicio, fin
         reservas = self.con.execute(
             f"SELECT 1 FROM reservas WHERE parking_id=? AND estado IN ({EN_ACTIVOS})"
             " AND id IS NOT ? AND inicio < ? AND fin > ?",
-            (parking_id, excluir_reserva, fin, inicio)).fetchone()
+            (parking_id, excluir_reserva, hasta, desde)).fetchone()
         bloqueos = self.con.execute(
             "SELECT 1 FROM bloqueos WHERE parking_id=? AND inicio < ? AND fin > ?",
             (parking_id, fin, inicio)).fetchone()
         return reservas is not None or bloqueos is not None
 
-    def reservas_en_conflicto(self, parking_id: int, periodo: Periodo) -> list[Reserva]:
+    def reservas_en_conflicto(self, parking_id: int, periodo: Periodo,
+                              buffer_min: int = 0, excluir_reserva: int | None = None) -> list[Reserva]:
         inicio, fin = periodo.textos()
+        if buffer_min:
+            desde = (periodo.inicio - timedelta(minutes=buffer_min)).isoformat(timespec="minutes")
+            hasta = (periodo.fin + timedelta(minutes=buffer_min)).isoformat(timespec="minutes")
+        else:
+            desde, hasta = inicio, fin
         filas = self.con.execute(
-            f"SELECT * FROM reservas WHERE parking_id=? AND estado IN ({EN_ACTIVOS}) AND inicio < ? AND fin > ?",
-            (parking_id, fin, inicio))
+            f"SELECT * FROM reservas WHERE parking_id=? AND estado IN ({EN_ACTIVOS})"
+            " AND id IS NOT ? AND inicio < ? AND fin > ?",
+            (parking_id, excluir_reserva, hasta, desde))
         return [self._reserva(f) for f in filas]
+
+    def reservas_del_dia(self, parking_id: int, dia, excluir_reserva: int | None = None):
+        desde = dia.isoformat()
+        hasta = (dia + timedelta(days=1)).isoformat()
+        return list(self.con.execute(
+            f"SELECT inicio, fin FROM reservas WHERE parking_id=? AND estado IN ({EN_ACTIVOS})"
+            " AND id IS NOT ? AND inicio < ? AND fin > ?",
+            (parking_id, excluir_reserva, hasta, desde)))
+
+    def bloqueos_del_dia(self, parking_id: int, dia):
+        desde = dia.isoformat()
+        hasta = (dia + timedelta(days=1)).isoformat()
+        return list(self.con.execute(
+            "SELECT inicio, fin FROM bloqueos WHERE parking_id=? AND inicio < ? AND fin > ?",
+            (parking_id, hasta, desde)))
+
+    def horarios(self, parking_id: int):
+        return list(self.con.execute(
+            "SELECT dia, desde, hasta FROM horarios WHERE parking_id=? ORDER BY dia, desde",
+            (parking_id,)))
+
+    def tiene_horario(self, parking_id: int) -> bool:
+        return self.con.execute(
+            "SELECT 1 FROM horarios WHERE parking_id=? LIMIT 1", (parking_id,)).fetchone() is not None
+
+    def datos_estacionamiento(self, parking_id: int) -> tuple[str, str]:
+        fila = self.con.execute("SELECT nombre, ubicacion FROM estacionamientos WHERE id=?",
+                                (parking_id,)).fetchone()
+        return (fila["nombre"] or "", fila["ubicacion"] or "") if fila else ("", "")
+
+    def actualizar_estacionamiento(self, parking_id: int, nombre: str, ubicacion: str) -> None:
+        self.con.execute("UPDATE estacionamientos SET nombre=?, ubicacion=? WHERE id=?",
+                         (nombre, ubicacion, parking_id))
+
+    def quitar_horarios(self, parking_id: int, dias: list[int]) -> int:
+        if not dias:
+            return 0
+        marcas = ",".join("?" * len(dias))
+        fila = self.con.execute(
+            f"DELETE FROM horarios WHERE parking_id=? AND dia IN ({marcas})",
+            (parking_id, *dias))
+        return fila.rowcount
+
+    def reemplazar_horario(self, parking_id: int, dia: int, desde: str, hasta: str) -> None:
+        self.con.execute("DELETE FROM horarios WHERE parking_id=? AND dia=?", (parking_id, dia))
+        self.con.execute(
+            "INSERT INTO horarios (parking_id, dia, desde, hasta) VALUES (?,?,?,?)",
+            (parking_id, dia, desde, hasta))
 
     def reserva_que_cubre(self, parking_id: int, momento: datetime) -> Reserva | None:
         texto = momento.isoformat(timespec="minutes")
@@ -113,16 +175,19 @@ class Repositorio:
             " AND inicio <= ? AND fin > ?", (parking_id, texto, texto)).fetchone()
         return self._reserva(fila) if fila else None
 
-    def crear_reserva(self, cliente_id: int, periodo: Periodo, monto: int) -> int:
+    def crear_reserva(self, cliente_id: int, periodo: Periodo, monto: int,
+                      garantia: int = 0, origen: str = "real") -> int:
         inicio, fin = periodo.textos()
         cur = self.con.execute(
-            "INSERT INTO reservas (parking_id, cliente_id, inicio, fin, estado, monto)"
-            " VALUES (NULL, ?, ?, ?, 'pendiente', ?)", (cliente_id, inicio, fin, monto))
+            "INSERT INTO reservas (parking_id, cliente_id, inicio, fin, estado, monto,"
+            " garantia, origen) VALUES (NULL, ?, ?, ?, 'pendiente', ?, ?, ?)",
+            (cliente_id, inicio, fin, monto, garantia, origen))
         return cur.lastrowid
 
     def guardar(self, reserva: Reserva) -> None:
-        self.con.execute("UPDATE reservas SET parking_id=?, estado=? WHERE id=?",
-                         (reserva.parking_id, reserva.estado, reserva.id))
+        self.con.execute(
+            "UPDATE reservas SET parking_id=?, estado=?, garantia=?, llegada=? WHERE id=?",
+            (reserva.parking_id, reserva.estado, reserva.garantia, reserva.llegada, reserva.id))
 
     def credito_por_reubicacion(self, reserva_id: int) -> int:
         return self.con.execute(
@@ -130,8 +195,18 @@ class Repositorio:
             (reserva_id,),
         ).fetchone()[0]
 
-    def acreditar(self, cliente_id: int, monto: int) -> None:
+    def saldo(self, cliente_id: int) -> int:
+        fila = self.con.execute("SELECT credito FROM clientes WHERE id=?", (cliente_id,)).fetchone()
+        return fila[0] if fila else 0
+
+    def mover(self, cliente_id: int, monto: int, tipo: str, ahora: datetime,
+              reserva_id: int | None = None, detalle: str = "") -> None:
+        """Aplica un movimiento al saldo y lo deja registrado."""
         self.con.execute("UPDATE clientes SET credito = credito + ? WHERE id=?", (monto, cliente_id))
+        self.con.execute(
+            "INSERT INTO movimientos (ts, cliente_id, reserva_id, tipo, monto, detalle)"
+            " VALUES (?,?,?,?,?,?)",
+            (ahora.isoformat(timespec="minutes"), cliente_id, reserva_id, tipo, monto, detalle))
 
     def agregar_bloqueo(self, parking_id: int, periodo: Periodo, motivo: str) -> None:
         inicio, fin = periodo.textos()

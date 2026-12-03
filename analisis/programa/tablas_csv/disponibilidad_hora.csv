@@ -1,0 +1,37 @@
+Bloque,Disponibilidad,Banda,Precio_bloque,Estac_libres_prom
+06:00,0.0,Valle AM,600.0,0.0
+06:30,0.003,Valle AM,600.0,0.15
+07:00,0.04,Valle AM,600.0,2.0
+07:30,0.196,Valle AM,600.0,9.8
+08:00,0.413,Punta Oficina,900.0,20.65
+08:30,0.583,Punta Oficina,900.0,29.15
+09:00,0.689,Punta Oficina,900.0,34.45
+09:30,0.679,Punta Oficina,900.0,33.95
+10:00,0.643,Punta Oficina,900.0,32.15
+10:30,0.608,Punta Oficina,900.0,30.4
+11:00,0.62,Punta Oficina,900.0,31.0
+11:30,0.672,Punta Oficina,900.0,33.6
+12:00,0.699,Punta Oficina,900.0,34.95
+12:30,0.723,Punta Oficina,900.0,36.15
+13:00,0.688,Punta Oficina,900.0,34.4
+13:30,0.668,Punta Oficina,900.0,33.4
+14:00,0.67,Punta Oficina,900.0,33.5
+14:30,0.712,Punta Oficina,900.0,35.6
+15:00,0.776,Punta Oficina,900.0,38.8
+15:30,0.824,Punta Oficina,900.0,41.2
+16:00,0.815,Punta Oficina,900.0,40.75
+16:30,0.796,Punta Oficina,900.0,39.8
+17:00,0.756,Punta Oficina,900.0,37.8
+17:30,0.64,Punta Oficina,900.0,32.0
+18:00,0.505,Valle PM,600.0,25.25
+18:30,0.318,Valle PM,600.0,15.9
+19:00,0.188,Valle PM,600.0,9.4
+19:30,0.118,Valle PM,600.0,5.9
+20:00,0.079,Valle PM,600.0,3.95
+20:30,0.064,Valle PM,600.0,3.2
+21:00,0.044,Nocturna,400.0,2.2
+21:30,0.03,Nocturna,400.0,1.5
+22:00,0.018,Nocturna,400.0,0.9
+22:30,0.009,Nocturna,400.0,0.45
+23:00,0.002,Nocturna,400.0,0.1
+23:30,0.001,Nocturna,400.0,0.05

@@ -1,11 +1,14 @@
 """Acciones y consultas de cada panel autenticado."""
+from . import tarifa
 from .acceso import emitir_acceso
 from .db import resolver_solicitud
+from .ficticio import generar
 from .acciones import clp, leer_fecha, leer_id
 from .modelos import Periodo, ReglaError
 from .servicios import Sistema
 
 TITULOS = {"cliente": "Usuario", "propietario": "Propietario", "admin": "Administrador"}
+DIAS = ("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo")
 
 
 def _corto(iso: str) -> str:
@@ -24,44 +27,52 @@ PAGINAS = {
     "propietario": (
         ("plazas", "Mis plazas"),
         ("bloqueos", "Bloqueos"),
-        ("actividad", "Reservas y actividad"),
+        ("actividad", "Actividad"),
+        ("dashboard", "Dashboard"),
     ),
     "admin": (
         ("reservas", "Reservas"),
         ("plazas", "Plazas"),
         ("cuentas", "Cuentas y accesos"),
+        ("dashboard", "Dashboard"),
     ),
 }
 DESCRIPCIONES = {
     "cliente": {
-        "reservar": "Solicita una plaza de 1 a 2 horas y consulta cuantas admiten ese horario.",
+        "reservar": "Solicita una plaza de 1 a 2 horas: se asigna sola a la de mejor ajuste.",
         "reservas": "Revisa el estado y el monto de tus reservas, y cancela con su crédito.",
         "actividad": "Movimientos y créditos registrados en tu cuenta.",
     },
     "propietario": {
-        "plazas": "Ofrece tus estacionamientos y revisa su estado actual.",
+        "plazas": "Ofrece tus plazas, declara tu horario disponible y revisa su estado.",
         "bloqueos": "Bloquea franjas en que necesitas tu plaza y retira bloqueos puntuales.",
         "actividad": "Reservas en tus plazas, recuperaciones y movimientos registrados.",
+        "dashboard": "Tus indicadores: ingresos, reservas, horas vendidas, uso de tu oferta y proximas reservas.",
     },
     "admin": {
         "reservas": "Asigna, reasigna, rechaza y cierra reservas; revisa el historial.",
         "plazas": "Vincula plazas, consulta disponibilidad y revisa los bloqueos.",
         "cuentas": "Crea clientes y propietarios, y emite o restablece sus accesos.",
+        "dashboard": "Indicadores del periodo, tres graficos, filtros y reparto de ingresos.",
     },
 }
 PAGINA_ACCION = {
     "cliente": {
         "reservar": "reservar",
-        "disponibilidad": "reservar",
         "prever_cancelacion": "reservas",
         "cancelar": "reservas",
+        "registrar_llegada": "reservas",
+        "cambiar_plaza": "reservas",
     },
     "propietario": {
         "publicar": "plazas",
         "retirar": "plazas",
+        "editar_plaza": "plazas",
+        "quitar_horario": "plazas",
         "bloquear": "bloqueos",
         "quitar_bloqueo": "bloqueos",
         "vuelvo_ahora": "actividad",
+        "definir_horario": "plazas",
     },
     "admin": {
         "asignar": "reservas",
@@ -76,6 +87,9 @@ PAGINA_ACCION = {
         "emitir_acceso": "cuentas",
         "aprobar_solicitud": "cuentas",
         "rechazar_solicitud": "cuentas",
+        "cargar_saldo": "cuentas",
+        "generar_ficticio": "dashboard",
+        "no_presentacion": "reservas",
     },
 }
 PRINCIPAL = {
@@ -85,9 +99,11 @@ PRINCIPAL = {
     ("propietario", "plazas"): "publicar",
     ("propietario", "bloqueos"): "bloquear",
     ("propietario", "actividad"): "vuelvo_ahora",
+    ("propietario", "dashboard"): None,
     ("admin", "reservas"): "asignar",
     ("admin", "plazas"): "crear_plaza",
     ("admin", "cuentas"): "crear_cliente",
+    ("admin", "dashboard"): "generar_ficticio",
 }
 CAMPOS = {
     "inicio": ("Inicio", "datetime-local"), "fin": ("Término", "datetime-local"),
@@ -96,19 +112,28 @@ CAMPOS = {
     "nombre": ("Nombre", "text"), "motivo": ("Motivo (opcional)", "text"),
     "cuenta": ("Cuenta", "select"), "solicitud": ("Solicitud de acceso", "select"),
     "plaza_nombre": ("Nombre de la plaza", "text"), "plaza_ubicacion": ("Ubicación", "text"),
+    "dias": ("Días de historial ficticio", "number"),
+    "monto": ("Monto a cargar (CLP)", "number"),
+    "dias": ("Días de la semana", "dias"),
+    "desde": ("Disponible desde", "time"),
+    "hasta": ("Disponible hasta", "time"),
 }
 OPCIONES = {
     "cliente": {
         "reservar": ("Solicitar reserva", ("inicio", "fin")),
-        "disponibilidad": ("Consultar disponibilidad", ("inicio", "fin")),
         "prever_cancelacion": ("Cancelar reserva", ("reserva",)),
+        "registrar_llegada": ("Registrar llegada", ("reserva",)),
+        "cambiar_plaza": ("Cambiar de plaza (mejor ajuste)", ("reserva",)),
     },
     "propietario": {
         "publicar": ("Ofrecer plaza", ("plaza",)),
         "retirar": ("Retirar oferta", ("plaza",)),
+        "editar_plaza": ("Editar datos de la plaza", ("plaza", "plaza_nombre", "plaza_ubicacion")),
         "bloquear": ("Bloquear por horario", ("plaza", "inicio", "fin", "motivo")),
         "quitar_bloqueo": ("Retirar un bloqueo", ("bloqueo",)),
         "vuelvo_ahora": ("Vuelvo ahora", ("plaza",)),
+        "definir_horario": ("Definir horario disponible", ("plaza", "dias", "desde", "hasta")),
+        "quitar_horario": ("Quitar horario de uno o varios dias", ("plaza", "dias")),
     },
     "admin": {
         "asignar": ("Asignar", ("reserva", "plaza")),
@@ -123,10 +148,13 @@ OPCIONES = {
         "emitir_acceso": ("Emitir o restablecer acceso", ("cuenta",)),
         "aprobar_solicitud": ("Aprobar solicitud", ("solicitud",)),
         "rechazar_solicitud": ("Rechazar solicitud", ("solicitud",)),
+        "generar_ficticio": ("Generar historial ficticio", ("dias",)),
+        "cargar_saldo": ("Cargar saldo al cliente", ("cuenta", "monto")),
+        "no_presentacion": ("Registrar no presentación", ("reserva",)),
     },
 }
 ACCIONES_SIN_HORA = {"crear_cliente", "crear_propietario", "emitir_acceso",
-                     "aprobar_solicitud", "rechazar_solicitud"}
+                     "aprobar_solicitud", "rechazar_solicitud", "generar_ficticio"}
 CONFIRMAR = {
     ("admin", "emitir_acceso"): (
         "¿Restablecer el acceso de la cuenta seleccionada? "
@@ -154,8 +182,23 @@ def _resultado_reservas(sistema: Sistema, ids: list[int]) -> str:
 def _operar_usuario(sistema: Sistema, usuario: int, accion: str, form: dict, ahora):
     if accion == "reservar":
         periodo = _periodo(form)
-        reserva = sistema.reservar(usuario, periodo.inicio, periodo.fin, ahora)
-        return f"Solicitud {reserva} pendiente. Administración debe confirmar tu plaza.", None
+        reserva, plaza = sistema.reservar_automatico(usuario, periodo.inicio, periodo.fin, ahora)
+        if plaza is None:
+            return (f"Reserva {reserva} pendiente: no hay plaza libre en ese horario. "
+                    "Administración puede reacomodar y asignarla."), None
+        return (f"Reserva {reserva} confirmada automáticamente en la plaza {plaza} "
+                f"(mejor ajuste). Quedan {tarifa.BUFFER_MIN} minutos de colchón entre usos."), None
+
+    if accion == "cambiar_plaza":
+        reserva_id = leer_id(form["reserva"])
+        nueva = sistema.cambiar_plaza(reserva_id, ahora, usuario)
+        return (f"Reserva {reserva_id} cambiada a la plaza {nueva} (mejor ajuste). "
+                f"Solo se permite hasta {tarifa.CAMBIO_MIN} minutos antes del inicio."), None
+
+    if accion == "registrar_llegada":
+        reserva_id = leer_id(form["reserva"])
+        devuelto = sistema.registrar_llegada(reserva_id, ahora, usuario)
+        return (f"Llegada registrada. Garantía devuelta como crédito: {clp(devuelto)}."), None
 
     reserva_id = leer_id(form["reserva"])
     if not sistema.repo.reserva_del_cliente(reserva_id, usuario):
@@ -185,6 +228,30 @@ def _operar_propietario(sistema: Sistema, usuario: int, accion: str, form: dict,
     if accion == "retirar":
         sistema.retirar(plaza, usuario, ahora)
         return f"Estacionamiento {plaza} retirado. No se aceptarán nuevas reservas."
+    if accion == "editar_plaza":
+        nombre, ubicacion = sistema.editar_estacionamiento(
+            plaza, ahora, form.get("plaza_nombre", ""), form.get("plaza_ubicacion", ""), usuario)
+        detalle = " · ".join(parte for parte in (nombre, ubicacion) if parte) or "sin nombre"
+        return f"Estacionamiento {plaza} actualizado: {detalle}."
+    if accion == "quitar_horario":
+        dias = [indice for indice in range(7) if form.get(f"dia{indice}")]
+        if form.get("todos"):
+            dias = list(range(7))
+        quitados = sistema.quitar_horarios(plaza, dias, ahora, usuario)
+        if quitados:
+            return (f"Horario retirado en {quitados} dia(s) del estacionamiento {plaza}. "
+                    "Si queda sin dias declarados, se ofrece las 24 horas.")
+        return f"El estacionamiento {plaza} no tenia horario en esos dias."
+    if accion == "definir_horario":
+        dias = [indice for indice in range(7) if form.get(f"dia{indice}")]
+        if form.get("todos"):
+            dias = list(range(7))
+        desde, hasta = form["desde"].strip(), form["hasta"].strip()
+        elegidos = sistema.definir_horarios(plaza, dias, desde, hasta, ahora, usuario)
+        nombres = "todos los dias" if len(elegidos) == 7 else ", ".join(DIAS[d] for d in elegidos)
+        return (f"Horario del estacionamiento {plaza} actualizado: "
+                f"{nombres}, de {desde} a {hasta}.")
+
     if accion == "bloquear":
         periodo = _periodo(form)
         if periodo.fin <= ahora:
@@ -220,6 +287,26 @@ def _credenciales(rol: str, usuario: int, clave: str, nombre: str, extra: str = 
 
 
 def operar_admin(con, sistema: Sistema, accion: str, form: dict, ahora) -> str:
+    if accion == "generar_ficticio":
+        dias = min(max(leer_id(form.get("dias", "30")), 1), 90)
+        total = generar(con, ahora, dias)
+        return (f"Historial ficticio regenerado: {total} reservas de demostracion en {dias} dias. "
+                "Quedan marcadas como ficticias y el dashboard puede aislarlas con el filtro Origen.")
+
+    if accion == "cargar_saldo":
+        rol, usuario = _cuenta(form["cuenta"])
+        if rol != "cliente":
+            raise ReglaError("Solo se carga saldo a un cliente.")
+        monto = min(leer_id(form["monto"]), 1_000_000)
+        saldo = sistema.cargar_saldo(usuario, monto, ahora, "recarga en Administracion")
+        return f"Saldo cargado: {clp(monto)}. Nuevo saldo del cliente {usuario}: {clp(saldo)}."
+
+    if accion == "no_presentacion":
+        reserva_id = leer_id(form["reserva"])
+        retenida = sistema.registrar_no_presentacion(reserva_id, ahora)
+        return (f"No presentación registrada en la reserva {reserva_id}. "
+                f"Garantía retenida: {clp(retenida)}. El monto quedó como crédito del cliente.")
+
     if accion in {"crear_cliente", "crear_propietario"}:
         rol = accion.removeprefix("crear_")
         usuario = sistema.crear_usuario(rol, form["nombre"])
@@ -247,8 +334,7 @@ def operar_admin(con, sistema: Sistema, accion: str, form: dict, ahora) -> str:
             return f"Solicitud {solicitud_id} rechazada."
         rol = fila["rol"]
         if fila["tipo"] == "alta":
-            usuario = sistema.crear_usuario(rol, fila["nombre"])
-            nombre = fila["nombre"]
+            raise ReglaError("Las cuentas nuevas se crean automáticamente al solicitarlas.")
         else:
             usuario = fila["usuario_id"]
             if not usuario:
@@ -337,7 +423,8 @@ def panel_data(con, rol: str, usuario: int, ahora, pagina: str | None = None) ->
             FROM reservas r LEFT JOIN historial h ON h.reserva_id=r.id AND h.cliente_id=r.cliente_id
             WHERE r.cliente_id=? GROUP BY r.id ORDER BY r.id DESC
         """, ahora_txt, usuario)
-        tablas.append(("reservas", "Mis reservas", ("#", "Plaza", "Inicio", "Fin", "Estado", "Base", "Recargo", "Credito", "Total"), reservas))
+        tablas.append(("reservas", "Mis reservas", ("#", "Plaza", "Inicio", "Fin", "Estado", "Base",
+                                                    "Recargo", "Credito", "Total"), reservas))
         tablas.append(("actividad", "Mi actividad", ("Hora", "Evento", "Reserva", "Plaza", "Valor"), _filas(con,
             "SELECT ts, evento, reserva_id, parking_id, valor FROM historial WHERE cliente_id=? AND reserva_id IS NOT NULL"
             " ORDER BY ts DESC, id DESC LIMIT 50", usuario)))
@@ -346,7 +433,11 @@ def panel_data(con, rol: str, usuario: int, ahora, pagina: str | None = None) ->
                    f"{_corto(f[2])} · {f[4]}")
             for f in reservas if f[4] in {"pendiente", "vencida", "confirmada", "reubicada"}
         ]
-        return f"{nombre} · Crédito acumulado: {clp(credito)}", _visibles(tablas, pagina), opciones
+        opciones["cambiar_plaza_reserva"] = [
+            (f[0], f"#{f[0]} · plaza {f[1]} · {_corto(f[2])} · {f[4]}")
+            for f in reservas if f[4] in {"confirmada", "reubicada"} and f[1]
+        ]
+        return f"{nombre} · Saldo disponible: {clp(credito)}", _visibles(tablas, pagina), opciones
 
     if rol == "propietario":
         nombre = con.execute("SELECT nombre FROM propietarios WHERE id=?", (usuario,)).fetchone()[0]
@@ -384,6 +475,15 @@ def panel_data(con, rol: str, usuario: int, ahora, pagina: str | None = None) ->
     """, rol, usuario, ahora_txt)
     tablas.append(("bloqueos" if rol == "propietario" else "plazas", "Bloqueos vigentes y futuros", ("#", "Plaza", "Inicio", "Fin", "Motivo"), bloqueos))
     opciones["bloqueo"] = [(f[0], f"#{f[0]} · plaza {f[1]} · {f[2]} a {f[3]}") for f in bloqueos]
+    opciones["definir_horario_dia"] = [(str(i), nombre) for i, nombre in enumerate(DIAS)]
+    horarios = _filas(con, """SELECT h.parking_id, h.dia, h.desde, h.hasta
+        FROM horarios h JOIN estacionamientos e ON e.id=h.parking_id
+        WHERE (?='admin' OR e.propietario_id=?) ORDER BY h.parking_id, h.dia, h.desde
+    """, rol, usuario)
+    if horarios:
+        tablas.append(("plazas", "Horario declarado por el propietario",
+                       ("Plaza", "Dia", "Desde", "Hasta"),
+                       [(f[0], DIAS[f[1]], f[2], f[3]) for f in horarios]))
     if rol == "admin":
         reservas = _filas(con, """SELECT r.id,c.nombre,r.parking_id,r.inicio,r.fin,
             CASE WHEN r.estado='pendiente' AND r.fin<=? THEN 'vencida'
@@ -413,6 +513,9 @@ def panel_data(con, rol: str, usuario: int, ahora, pagina: str | None = None) ->
                                        for f in reservas if f[5] in {"pendiente", "confirmada", "reubicada", "en curso"}]
         opciones["reserva"] = [(f[0], f"#{f[0]} · {f[1]} · {f[5]}")
                                for f in reservas if f[5] not in {"cerrada", "cancelada"}]
+        opciones["no_presentacion_reserva"] = [
+            (f[0], etiqueta(f)) for f in reservas
+            if f[5] in {"confirmada", "reubicada"} and f[3] <= ahora_txt]
         usuarios = _filas(con, """SELECT 'cliente', c.id, c.nombre,
                 CASE WHEN a.usuario_id IS NULL THEN 'sin acceso' ELSE 'con acceso' END
             FROM clientes c LEFT JOIN accesos a ON a.rol='cliente' AND a.usuario_id=c.id
@@ -429,6 +532,8 @@ def panel_data(con, rol: str, usuario: int, ahora, pagina: str | None = None) ->
             (f"{f[0]}:{f[1]}", f"{'Usuario' if f[0] == 'cliente' else 'Propietario'} · #{f[1]} · {f[2]}")
             for f in usuarios
         ]
+        opciones["cargar_saldo_cuenta"] = [
+            (f"cliente:{f[1]}", f"Usuario · #{f[1]} · {f[2]}") for f in usuarios if f[0] == "cliente"]
         solicitudes = _filas(con, """SELECT id,tipo,rol,nombre,usuario_id,contacto,estado,creada
             FROM solicitudes_acceso ORDER BY CASE estado WHEN 'pendiente' THEN 0 ELSE 1 END, id DESC LIMIT 30""")
         filas_solicitudes, pendientes = [], []

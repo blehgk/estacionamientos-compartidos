@@ -1,0 +1,87 @@
+{
+ "P2_sin_scoring": {
+  "horas_ofrecidas": 3134.5,
+  "ingreso_bruto_4sem": 5580900.0,
+  "reservas": 1690,
+  "IRR": 0.11301775147928994,
+  "horas_conflicto": 329.0,
+  "simult_max": 5,
+  "pct_ociosidad": 0.41003335731571716,
+  "ingreso_esperado_mes": 3683394.0
+ },
+ "P3_scoring_anidada": {
+  "bloques": 1137,
+  "horas": 568.5,
+  "ingreso_bruto": 1013700.0,
+  "reservas": 304,
+  "conflictos": 34,
+  "IRR": 0.1118421052631579,
+  "tasa_conf_bloq": 0.10642040457343888,
+  "horas_conflicto": 60.5,
+  "simult_max": 3,
+  "simult_p99": 3.0,
+  "activos": 28,
+  "estac_confiables": 29,
+  "estac_sin_historial": 0,
+  "pct_ociosidad": 0.3089673913043478,
+  "ingreso_esperado_mes": 2676168.0
+ },
+ "P2_mismo_fold": {
+  "bloques": 1628,
+  "horas": 814.0,
+  "ingreso_bruto": 1446600.0,
+  "reservas": 440,
+  "conflictos": 65,
+  "IRR": 0.14772727272727273,
+  "tasa_conf_bloq": 0.14127764127764128,
+  "horas_conflicto": 115.0,
+  "simult_max": 5,
+  "simult_p99": 5.0,
+  "activos": 43,
+  "ingreso_esperado_mes": 3819024.0
+ },
+ "RECOMENDADA": {
+  "bloques": 3844,
+  "horas": 1922.0,
+  "ingreso_bruto": 3442800.0,
+  "reservas": 1036,
+  "conflictos": 1,
+  "IRR": 0.0009652509652509653,
+  "tasa_conf_bloq": 0.00026014568158168577,
+  "horas_conflicto": 0.5,
+  "simult_max": 1,
+  "simult_p99": 0.0,
+  "activos": 26,
+  "estac_confiables": 26,
+  "horas_ofrecidas_mes": 2114.2,
+  "ingreso_potencial_mes": 3787080.0,
+  "ingreso_esperado_mes": 2272248.0,
+  "pct_ociosidad_capturada": 0.2514225914055857
+ },
+ "reparto_mes": {
+  "Propietarios": 1590573.5999999999,
+  "Administración": 340837.2,
+  "Plataforma": 340837.2
+ },
+ "prop": {
+  "n": 26,
+  "prom": 61175.90769230768,
+  "med": 64310.399999999994,
+  "p25": 8731.8,
+  "p75": 99792.0,
+  "max": 136382.4
+ },
+ "Imax": {
+  "dia": 662740.0,
+  "semana": 3313700.0,
+  "4sem": 13254800.0,
+  "mes": 14580280.0
+ },
+ "demanda_sens": {
+  "0.4": 1514832.0,
+  "0.5": 1893540.0,
+  "0.6": 2272248.0,
+  "0.7": 2650956.0,
+  "0.8": 3029664.0
+ }
+}

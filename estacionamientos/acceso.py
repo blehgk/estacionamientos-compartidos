@@ -1,15 +1,16 @@
 """Credenciales de los tres paneles y alta administrativa local."""
+from argparse import ArgumentParser
 from contextlib import closing
-from getpass import getpass
 from hashlib import scrypt
 from hmac import compare_digest
-from secrets import token_bytes, token_urlsafe
-from sys import stdin
+from secrets import token_bytes
 
 from .db import conectar, sembrar
 from .modelos import ReglaError
 
 ADMIN_ID = 1
+CLAVE_DEMO = "1234"
+LARGO_MINIMO = 4
 
 
 def _derivar(clave: str, sal: bytes) -> bytes:
@@ -26,9 +27,9 @@ def emitir_acceso(con, rol: str, usuario_id: int, clave: str | None = None) -> s
     if not existe:
         raise ReglaError("No existe ese usuario para el rol indicado.")
     if clave is None:
-        clave = token_urlsafe(18)
-    if not 12 <= len(clave) <= 128:
-        raise ReglaError("La clave debe tener entre 12 y 128 caracteres.")
+        clave = CLAVE_DEMO
+    if not LARGO_MINIMO <= len(clave) <= 128:
+        raise ReglaError(f"La clave debe tener entre {LARGO_MINIMO} y 128 caracteres.")
     sal = token_bytes(16)
     con.execute(
         "INSERT INTO accesos (rol, usuario_id, sal, clave) VALUES (?, ?, ?, ?)"
@@ -43,7 +44,7 @@ def credencial(con, rol: str, usuario_id: int):
 
 
 def autenticar(con, rol: str, usuario_id: int, clave: str):
-    if not 12 <= len(clave) <= 128:
+    if not LARGO_MINIMO <= len(clave) <= 128:
         return None
     actual = credencial(con, rol, usuario_id)
     sal, esperada = actual or (bytes(16), bytes(64))
@@ -52,24 +53,23 @@ def autenticar(con, rol: str, usuario_id: int, clave: str):
     return None
 
 
-def pedir_clave(etiqueta: str) -> str:
-    if stdin.isatty():
-        return getpass(etiqueta)
-    return stdin.readline().rstrip("\r\n")
-
-
 def main() -> None:
-    clave = pedir_clave("Nueva clave de Administrador: ")
-    if clave != pedir_clave("Confirma la clave: "):
-        raise SystemExit("Las claves deben coincidir.")
+    parser = ArgumentParser(description="Acceso de Administrador y demo en una sola terminal.")
+    parser.add_argument("--configurar", metavar="CLAVE",
+                        help="Solo guarda la clave de Administrador y termina, sin iniciar las apps.")
+    args = parser.parse_args()
+    if not args.configurar:
+        from .arranque import main as arrancar
+        arrancar()
+        return
     try:
         with closing(conectar()) as con:
             sembrar(con)
             with con:
-                emitir_acceso(con, "admin", ADMIN_ID, clave)
+                emitir_acceso(con, "admin", ADMIN_ID, args.configurar)
     except ReglaError as error:
         raise SystemExit(str(error)) from error
-    print(f"Acceso de Administrador configurado. ID: {ADMIN_ID}.")
+    print(f"Acceso de Administrador configurado. ID: {ADMIN_ID}. Clave: {args.configurar}.")
 
 
 if __name__ == "__main__":

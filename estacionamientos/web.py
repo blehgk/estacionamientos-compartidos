@@ -15,12 +15,16 @@ from urllib.parse import parse_qs, quote, urlsplit
 
 from .acceso import autenticar, credencial
 from .acciones import clp, leer_fecha, leer_id, texto_celda
-from .db import conectar, crear_solicitud, sembrar
+from .avisos import iniciar_polling, notificar, notificar_solicitud
+from .dashboard import html as dashboard_html, html_propietario
+from .db import conectar, crear_solicitud, resolver_solicitud, sembrar
 from .modelos import ReglaError
-from .paneles import (ACCIONES_SIN_HORA, CAMPOS, CONFIRMAR, DESCRIPCIONES, OPCIONES,
+from .paneles import (ACCIONES_SIN_HORA, CAMPOS, CONFIRMAR, DESCRIPCIONES, DIAS, OPCIONES,
                       PAGINA_ACCION, PAGINAS, PRINCIPAL, TITULOS, panel_data, procesar)
+from .servicios import Sistema
 
 PUERTOS = {"cliente": 8000, "propietario": 8001, "admin": 8002}
+DEMO_ID = {"cliente": "3", "propietario": "2", "admin": "1"}
 URLS_APP = {
     "Usuario": os.environ.get(
         "ESTACIONAMIENTOS_URL_USUARIO", f"http://localhost:{PUERTOS['cliente']}"),
@@ -43,7 +47,14 @@ EVENTOS = {
     "bloqueado": "Bloqueo creado",
     "bloqueo_retirado": "Bloqueo retirado",
     "vuelvo_ahora": "Vuelvo ahora",
+    "llegada": "Llegada registrada",
+    "no_presentacion": "No presentacion",
     "plaza_creada": "Plaza vinculada",
+    "horario_definido": "Horario del propietario",
+    "horario_retirado": "Horario retirado",
+    "plaza_editada": "Datos de la plaza",
+    "reacomodada": "Reserva reacomodada",
+    "cambio_plaza": "Cambio de plaza",
     "cliente_creado": "Cliente creado",
     "propietario_creado": "Propietario creado",
 }
@@ -93,52 +104,104 @@ if (tipoSolicitud && idSolicitud) {
 window.__appListo = true;
 """
 CSS = """
-:root{color-scheme:light;--bg:#f4f6f8;--panel:#fff;--line:#c9d2dc;--text:#172634;--muted:#526173;--accent:#1f4e79}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.48 system-ui,sans-serif}
-header{display:flex;gap:.5rem 1rem;flex-wrap:wrap;justify-content:space-between;align-items:center;background:var(--panel);border-bottom:1px solid var(--line);padding:.7rem 1rem}
-header form{margin:0}h1{font-size:1.15rem;margin:0}h2{font-size:1rem;margin:0 0 .5rem}p{margin:.45rem 0}
-main,.flash{max-width:82rem;margin:0 auto;padding:1rem}main{display:grid;grid-template-columns:minmax(245px,310px) minmax(0,1fr);gap:1rem;align-items:start}
-main.login{display:block;max-width:28rem;margin:3rem auto}
-.card,.flash div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:.9rem}
-.flash{padding-bottom:0}.flash .error{background:#fff4e5;color:#703d04}.flash div{overflow-wrap:anywhere}
-.credenciales h2{font-size:1.05rem}.credenciales .aviso-clave{background:#fff4e5;color:#703d04;border:1px solid #e5c9a6;border-radius:6px;padding:.5rem .6rem}
+:root{color-scheme:light;--bg:#f2f5f9;--panel:#fff;--panel-2:#f7f9fc;--line:#d5dee7;--line-strong:#b9c7d5;--text:#16232f;--muted:#546575;--accent:#1f4e79;--accent-2:#2a6597;--ring:rgba(31,78,121,.18);--shadow:0 1px 2px rgba(16,35,52,.05),0 10px 28px -22px rgba(16,35,52,.4);--radius:10px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;gap:.5rem 1rem;flex-wrap:wrap;justify-content:space-between;align-items:center;background:var(--panel);border-bottom:1px solid var(--line);padding:.65rem 1.25rem}
+header form{margin:0}h1{font-size:1.1rem;margin:0;line-height:1.3}h1 .rol{white-space:nowrap}h2{font-size:1.02rem;margin:0 0 .55rem}p{margin:.45rem 0}
+main,.flash{max-width:72rem;margin:0 auto;padding:1.1rem 1.25rem}
+main{display:grid;grid-template-columns:minmax(270px,330px) minmax(0,1fr);gap:1.1rem;align-items:start}
+main.login{display:block;max-width:26rem;margin:clamp(2rem,9vh,4.5rem) auto;padding:0 1.25rem}
+main.login .card{padding:1.2rem;border-top:4px solid var(--accent);box-shadow:0 18px 40px -32px rgba(16,35,52,.55)}
+main.login button{width:100%}
+.card,.flash>div{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:1rem;box-shadow:var(--shadow)}
+.card>p,.card li{max-width:70ch}
+.flash{padding-bottom:0}.flash>div{overflow-wrap:anywhere}.flash .error{background:#fff7ec;color:#6b3a06;border-color:#e7c9a1}
+.credenciales{max-width:46rem}.credenciales h2{font-size:1.05rem}
+.credenciales .aviso-clave{background:#fff4e5;color:#703d04;border:1px solid #e5c9a6;border-radius:6px;padding:.5rem .6rem}
 .campo-copia{display:flex;gap:.5rem;align-items:stretch;margin:.25rem 0 .7rem}
-.campo-copia input{flex:1;min-width:0;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:1rem;background:var(--bg)}
+.campo-copia input{flex:1;min-width:0;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:1rem;background:var(--panel-2)}
 .campo-copia button{margin:0;white-space:nowrap}
+fieldset.dias{border:0;padding:0;margin:.3rem 0 .6rem}
+fieldset.dias legend{font-weight:600;padding:0}
+.dias{display:flex;flex-wrap:wrap;gap:.3rem .85rem}
+.dias label.check{display:inline-flex;align-items:center;gap:.3rem;margin:0;font-weight:500}
+.dias input{width:auto;min-width:0;margin:0}
 section+section,details+details{margin-top:.65rem}section>details{border-top:1px solid var(--line);padding-top:.5rem;margin-top:.4rem}
 summary,label{font-weight:600}summary{cursor:pointer;color:var(--accent)}small,.muted{color:var(--muted)}
 label{display:block;margin:.55rem 0 .25rem}
-input,select,button{font:inherit;border:1px solid var(--line);border-radius:6px;padding:.45rem .6rem;max-width:100%}
-input,select{width:100%;background:var(--bg);color:var(--text);min-height:44px;font-size:16px}input:disabled{opacity:.6}
-button{background:var(--accent);color:#fff;cursor:pointer;margin-top:.75rem}
-header button{margin:0;background:var(--panel);color:var(--accent);font-size:.88rem}
-nav.paginas{display:flex;gap:.15rem;flex-wrap:wrap;background:var(--panel);border-bottom:1px solid var(--line);padding:0 1rem}
-nav.paginas a{padding:.55rem .7rem;text-decoration:none;color:var(--muted);font-weight:600;border-bottom:3px solid transparent}
+input,select,button{font:inherit;border:1px solid var(--line);border-radius:6px;padding:.5rem .65rem;max-width:100%}
+input,select{width:100%;background:var(--panel);color:var(--text);min-height:44px;font-size:16px}input:disabled{opacity:.6}
+input::placeholder{color:#7b8b99}
+button{background:var(--accent);color:#fff;cursor:pointer;margin-top:.75rem;font-weight:600;transition:background .15s,transform .05s}
+button:hover{background:var(--accent-2)}button:active{transform:translateY(1px)}button:disabled{opacity:.55;cursor:not-allowed}
+header button{margin:0;background:var(--panel);color:var(--accent);font-size:.88rem;font-weight:600;border-color:var(--line-strong)}
+header button:hover{background:var(--panel-2)}
+nav.paginas{display:flex;gap:.15rem;flex-wrap:wrap;background:var(--panel);border-bottom:1px solid var(--line);padding:0 1.25rem}
+nav.paginas a{padding:.6rem .75rem;text-decoration:none;color:var(--muted);font-weight:600;border-bottom:3px solid transparent;white-space:nowrap}
 nav.paginas a:hover{color:var(--accent)}nav.paginas a[aria-current=page]{color:var(--accent);border-bottom-color:var(--accent)}
-.intro{max-width:82rem;margin:0 auto;padding:.9rem 1rem 0}.intro h2{font-size:1.3rem;margin:0}
-.intro p{margin:.2rem 0 0;color:var(--muted)}main{padding-top:.75rem}
+.intro{max-width:72rem;margin:0 auto;padding:1rem 1.25rem 0}.intro h2{font-size:1.35rem;margin:0;letter-spacing:-.01em}
+.intro p{margin:.25rem 0 0;color:var(--muted);max-width:70ch}main{padding-top:.8rem}
 main.sin-acciones{grid-template-columns:minmax(0,1fr)}
+aside.card{position:sticky;top:1rem}
 .pasos{margin:.3rem 0 .6rem;padding-left:1.2rem}.pasos li{margin:.3rem 0}
-button:hover{filter:brightness(1.12)}a{color:var(--accent)}
-:focus-visible,.flash div:focus{outline:2px solid var(--accent);outline-offset:2px}
-.tabla{overflow:auto}table{border-collapse:collapse;width:100%;font-size:.88rem}
-th,td{text-align:left;padding:.42rem .52rem;border-bottom:1px solid var(--line)}th{color:var(--muted);white-space:nowrap}
+a{color:var(--accent)}a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input:focus-visible,select:focus-visible{outline-offset:0;box-shadow:0 0 0 3px var(--ring)}
+.tabla{overflow:auto;border-radius:8px}table{border-collapse:collapse;width:100%;font-size:.89rem}
+th,td{text-align:left;padding:.5rem .6rem;border-bottom:1px solid var(--line)}
+th{color:var(--muted);white-space:nowrap;background:var(--panel-2);font-size:.78rem;text-transform:uppercase;letter-spacing:.04em}
+tbody tr:hover{background:#f9fbfd}tbody tr:last-child td{border-bottom:0}
 td{white-space:nowrap}td.detalle{max-width:26ch;min-width:12ch;white-space:normal;overflow-wrap:anywhere}td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sin-datos{margin:.3rem 0;padding:.9rem;border:1px dashed var(--line-strong);border-radius:8px;background:var(--panel-2);text-align:center}
 .salto{position:absolute;left:-1000px;top:.5rem}.salto:focus{left:.5rem;background:var(--panel);padding:.6rem;z-index:2}
-@media(max-width:780px){main{display:flex;flex-direction:column;align-items:stretch}aside{min-width:0}
-.tabla{overflow:visible}table,thead,tbody,tr,td{display:block}thead{position:absolute;left:-9999px}
-tbody tr{border-top:1px solid var(--line);padding:.45rem 0}tbody tr:first-child{border-top:0}
+.acceso-demo{margin-top:.9rem;border-top:1px solid var(--line);padding-top:.6rem;font-size:.9rem}
+.acceso-demo summary{color:var(--muted);font-weight:600;padding:0}
+.acceso-demo p{margin:.4rem 0 0;background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:.5rem .6rem}
+body.ingreso{display:flex;flex-direction:column;min-height:100vh}
+body.ingreso main.login{flex:1;display:flex;align-items:center;justify-content:center;width:100%;margin:0 auto;padding:1.5rem 1.25rem}
+body.ingreso main.login>.card{width:100%}
+body.ingreso .flash{max-width:26rem;padding:1rem 1.25rem 0}
+body.ingreso .flash>div{padding:.65rem .75rem;font-size:.9rem}
+body.ingreso .flash+main.login{flex:0 1 auto;display:block;margin-top:1rem;padding-top:.5rem}
+@media(max-width:780px){header{padding:.6rem .9rem;gap:.4rem .6rem}header h1{font-size:1.05rem;flex:1 1 12rem;min-width:0}header form{flex:0 0 auto}
+header.con-cuenta h1{flex-basis:100%}header.con-cuenta form{margin-left:auto}
+nav.paginas{flex-wrap:nowrap;overflow-x:auto;padding:0 .9rem;scrollbar-width:none}nav.paginas::-webkit-scrollbar{display:none}
+nav.paginas a{padding:.55rem .45rem;font-size:.92rem}
+main{display:flex;flex-direction:column;align-items:stretch;gap:1rem;padding:1rem .9rem}aside{min-width:0}aside.card{position:static}
+main.login{padding:0 .9rem;margin-top:1.5rem}body.ingreso .flash{padding:1rem .9rem 0}body.ingreso .flash+main.login{flex:0 1 auto;display:block;margin-top:1rem;padding-top:.5rem}
+.credenciales{max-width:none}
+.tabla{overflow:visible;border-radius:0}table,thead,tbody,tr,td{display:block}thead{position:absolute;left:-9999px}
+tbody tr{border-top:1px solid var(--line);padding:.5rem 0}tbody tr:first-child{border-top:0}tbody tr:hover{background:none}
 td{display:grid;grid-template-columns:minmax(6.5rem,38%) minmax(0,1fr);gap:.5rem;border:0;padding:.2rem 0;white-space:normal;max-width:none;min-width:0;overflow-wrap:anywhere}
 td::before{content:attr(data-label);font-weight:600;color:var(--muted)}td.num{text-align:left}
 td.vacio{display:none}summary{padding:.7rem 0}
 .campo-copia{flex-direction:column;align-items:stretch}.campo-copia button{width:100%}button{min-height:44px}}
-@media(max-width:380px){h1 .sep{display:none}}
+@media(max-width:640px){.grafico{overflow-x:auto}.grafico svg{min-width:520px}}
 @media(max-width:360px){.campo-copia input{font-size:.9rem}}
 @media(pointer:coarse){button,input,select{min-height:44px}summary{padding:.7rem 0}}
 """
+CSS += """
+.kpis{display:grid;gap:.7rem;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.kpi{border:1px solid var(--line);border-radius:8px;padding:.75rem;background:var(--panel-2)}
+.kpi h3{font-size:.86rem;margin:0 0 .2rem;color:var(--muted)}
+.kpi .cifra{font-size:1.5rem;font-weight:700;margin:0}
+.kpi .cifra small{font-size:.75rem;font-weight:400;color:var(--muted);margin-left:.25rem}
+.kpi dl{margin:.4rem 0 0;font-size:.78rem;display:grid;grid-template-columns:auto 1fr;gap:.1rem .4rem}
+.kpi dt{font-weight:600;color:var(--muted)}.kpi dd{margin:0}
+.filtros{display:flex;gap:.5rem;flex-wrap:wrap;align-items:end;margin:.6rem 0}
+.filtros label{margin:0}.filtros input,.filtros select{width:auto;min-width:8.5rem}
+.filtros button{margin:0}
+.grafico{margin:.4rem 0 0}.grafico svg{width:100%;height:auto}
+.grafico svg text{font-size:11px;fill:var(--muted)}
+.grafico .eje{stroke:var(--line)}
+.grafico rect,.grafico circle{fill:var(--accent)}
+.grafico polyline{fill:none;stroke:var(--accent)}
+.grafico figcaption{color:var(--muted);font-size:.82rem;margin-top:.2rem}
+.aviso-ficticio{background:#fff4e5;color:#703d04;border:1px solid #e5c9a6;border-radius:6px;padding:.5rem .6rem}
+"""
 AYUDAS = {
-    "reservar": "De 60 a 120 minutos. Desde 15 minutos hasta 7 días antes. Tarifa de $30 por minuto.",
-    "disponibilidad": "Consulta cuántas plazas admiten la franja. Una solicitud queda pendiente hasta ser asignada.",
+    "reservar": "De 60 a 120 minutos, el mismo día, desde 15 minutos y hasta 7 días antes. En un solo paso: se consulta la franja, se asigna sola la plaza de mejor ajuste y se descuentan el monto y la garantía del 50%. Si no hay plaza, no se cobra nada y verás el motivo. Entre dos usos quedan 30 minutos de colchón.",
+    "disponibilidad": "Consulta cuántas plazas admiten la franja, ya con el horario del propietario y el colchón de 30 minutos.",
     "prever_cancelacion": "Revisa el importe que se abonará como crédito antes de confirmar.",
     "publicar": "Habilita las reservas en esta plaza y conserva los bloqueos programados.",
     "retirar": "Deja de aceptar reservas nuevas. Las reservas ya confirmadas se mantienen.",
@@ -150,6 +213,13 @@ AYUDAS = {
     "crear_plaza": "Indica un nombre y una ubicación para identificar la plaza. Quedará vinculada al propietario y empezará sin oferta.",
     "emitir_acceso": "Selecciona la cuenta. La nueva clave reemplaza la anterior y cierra sus sesiones. Si recargaste y perdiste los datos, emite una nueva.",
     "aprobar_solicitud": "Crea la cuenta o restablece la clave, y muestra los datos de acceso una sola vez.",
+    "registrar_llegada": "Marca tu llegada dentro de los 20 minutos desde el inicio. La garantía vuelve a tu saldo como crédito. Si llegas antes del inicio también se devuelve.",
+    "cambiar_plaza": "Cambia a la plaza de mejor ajuste sin costo, hasta 10 minutos antes del inicio. Después de ese plazo la plaza queda fija.",
+    "cargar_saldo": "Registra una recarga a favor del cliente. Es el reemplazo del pago real mientras no hay pasarela.",
+    "no_presentacion": "Se usa cuando el cliente no llega dentro de los 20 minutos. Retiene la garantía y devuelve el monto de la reserva como crédito.",
+    "definir_horario": "Marca uno o varios días y escribe la ventana en que tu plaza se puede reservar. Puedes aplicar el mismo horario a toda la semana marcando Todos. Fuera de ella no se ofrecen ni se asignan reservas; sin horario declarado la plaza se ofrece las 24 horas.",
+    "quitar_horario": "Retira la ventana de los días marcados. Si la plaza queda sin ningún día declarado, vuelve a ofrecerse las 24 horas; si quedan otros días, los retirados quedan cerrados.",
+    "editar_plaza": "Corrige el nombre y la ubicación que verán los clientes. Si dejas un campo vacío, se conserva el valor actual.",
     "rechazar_solicitud": "Marca la solicitud como rechazada sin crear ni modificar cuentas.",
 }
 
@@ -157,10 +227,15 @@ GUIA = {
     ("admin", "plazas"): """<section class="card"><h2>Comod&iacute;n y plazas sin oferta</h2>
 <p>El comod&iacute;n solo se usa para reubicar reservas; no se asigna directamente. Las plazas sin oferta no aparecen en Asignar.</p></section>""",
     ("cliente", "reservar"): """<section class="card"><h2>C&oacute;mo reservar</h2>
-<ol class="pasos"><li>Elige una franja de 60 a 120 minutos, desde 15 minutos y hasta 7 d&iacute;as antes.</li>
-<li>Consulta la disponibilidad y env&iacute;a la solicitud.</li>
-<li>Administraci&oacute;n confirma la plaza. La tarifa es $30 por minuto.</li></ol>
-<p class="muted">Cancelaci&oacute;n: 100% hasta 1 hora antes, 50% desde ah&iacute; y 0% al inicio.</p></section>""",
+<ol class="pasos"><li>Elige una franja de 60 a 120 minutos del mismo d&iacute;a, desde 15 minutos y hasta 7 d&iacute;as antes.</li>
+<li>Env&iacute;a la franja: el sistema consulta y reserva en el mismo paso. El monto y la garant&iacute;a se descuentan de tu saldo.</li>
+<li>Si hay ventana, la plaza se asigna sola a la de mejor ajuste; si no, ves el motivo y no se cobra nada.</li>
+<li>Puedes cambiar de plaza hasta 10 minutos antes del inicio; entre dos usos quedan 30 minutos de colch&oacute;n.</li>
+<li>Registra tu llegada dentro de los 20 minutos: la garant&iacute;a vuelve a tu saldo.</li></ol>
+<p class="muted">Cancelaci&oacute;n: 100% hasta 1 hora antes, 50% desde ah&iacute; y 0% al inicio. Sin llegada, se retiene la garant&iacute;a y el monto queda como cr&eacute;dito.</p></section>""",
+    ("propietario", "plazas"): """<section class="card"><h2>Tu horario disponible</h2>
+<p>Declara la ventana de cada d&iacute;a: el sistema solo ofrece y asigna la plaza dentro de ella y deja 30 minutos entre dos usos. Sin horario declarado la plaza se ofrece las 24 horas.</p>
+<p class="muted">Ejemplo: lunes de 08:00 a 16:00 deja una ventana de 8 horas; si otra plaza declara 09:00 a 15:00, una reserva de 2 horas se asigna a la de 6 horas y la de 8 queda libre para una franja larga.</p></section>""",
 }
 
 
@@ -182,7 +257,7 @@ def _aviso_html(aviso: str, error: bool = False) -> str:
             else:
                 enlace = f'<p>App {escape(app)}</p>'
             resto_html = f'<p class="muted">{escape(resto)}</p>' if resto else ""
-            return (f'<div class="flash"><div class="credenciales" role="status" tabindex="-1" autofocus>'
+            return (f'<div class="flash"><div class="credenciales" role="status">'
                     '<h2>Datos de acceso</h2>'
                     '<p class="aviso-clave"><strong>Guarda estos datos ahora.</strong> '
                     'La clave no se vuelve a mostrar.</p>'
@@ -194,7 +269,7 @@ def _aviso_html(aviso: str, error: bool = False) -> str:
                     '<button type="button" data-copiar="cred-clave" aria-label="Copiar clave">Copiar clave</button></div>'
                     f'{enlace}{resto_html}</div></div>')
     tipo = ' class="error" role="alert"' if error else ' role="status"'
-    return f'<div class="flash"><div{tipo} tabindex="-1" autofocus>{escape(aviso)}</div></div>'
+    return f'<div class="flash"><div{tipo}>{escape(aviso)}</div></div>'
 
 
 def _pagina(rol: str, contenido: str, encabezado: str = "", aviso: str = "",
@@ -211,25 +286,29 @@ def _pagina(rol: str, contenido: str, encabezado: str = "", aviso: str = "",
         )
         nav = f'<nav class="paginas" aria-label="Secciones de {nombre}">{enlaces}</nav>'
     alerta = _aviso_html(aviso, error) if aviso else ""
+    cuerpo = '<body class="ingreso">' if 'class="login"' in contenido else "<body>"
+    clase_cuenta = ' class="con-cuenta"' if rol != "admin" else ""
     return f"""<!doctype html><html lang="es"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f4f6f8">
-<title>Estacionamientos compartidos · {nombre}{sufijo}</title><style>{CSS}</style></head><body>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f2f5f9">
+<title>Estacionamientos compartidos · {nombre}{sufijo}</title><style>{CSS}</style></head>{cuerpo}
 <a class="salto" href="#contenido">Saltar al contenido</a>
-<header><h1>Estacionamientos compartidos<span class="sep"> · </span> {nombre}</h1>{encabezado}</header>
+<header{clase_cuenta}><h1>Estacionamientos compartidos <span class="rol">· {escape(nombre)}</span></h1>{encabezado}</header>
 {nav}
 {alerta}{contenido}<script src="/app.js" defer></script></body></html>"""
 
 def pagina_ingreso(rol: str, aviso: str = "", usuario: str = "") -> str:
-    ayuda = ("Solicita tu ID y clave a Administraci&oacute;n." if rol != "admin"
-             else "Ingresa con el acceso de Administraci&oacute;n.")
+    ayuda = ("Ingresa con el ID y la clave que te entreg&oacute; Administraci&oacute;n."
+             if rol != "admin" else "Ingresa con tu ID y clave de Administraci&oacute;n.")
     enlace = ("" if rol == "admin" else
               '<p class="muted">&iquest;No tienes cuenta o perdiste tu clave? '
               '<a href="/solicitar">Solicita acceso</a>.</p>')
+    demo = (f'<details class="acceso-demo"><summary>Acceso de demostraci&oacute;n</summary>'
+            f'<p>ID <strong>{DEMO_ID[rol]}</strong> · clave <strong>1234</strong></p></details>')
     ingreso = f"""<main class="login" id="contenido"><section class="card"><h2>Iniciar sesi&oacute;n</h2>
 <p>{ayuda}</p>{enlace}<form method="post" action="/ingresar">
 <label for="usuario">ID de la cuenta</label><input id="usuario" name="usuario" inputmode="numeric" pattern="[0-9]*" maxlength="19" autocomplete="username" value="{escape(usuario, quote=True)}" required>
 <label for="clave">Clave</label><input id="clave" type="password" name="clave" autocomplete="current-password" maxlength="128" required>
-<button>Entrar</button></form></section></main>"""
+<button>Entrar</button></form>{demo}</section></main>"""
     return _pagina(rol, ingreso, aviso=aviso, error=bool(aviso))
 
 
@@ -255,10 +334,14 @@ def pagina_solicitud(rol_app: str = "cliente", aviso: str = "", error: bool = Fa
         tipo = "Alta de cuenta" if solicitud["tipo"] == "alta" else "Recuperación de clave"
         rol = "Propietario" if solicitud["rol"] == "propietario" else "Usuario"
         estado = solicitud["estado"]
-        if estado == "pendiente":
+        if estado == "aprobada" and solicitud["tipo"] == "alta":
+            mensaje = (f"Tu cuenta quedó creada con el ID <strong>{solicitud['usuario_id']}</strong>. "
+                       "Entra con la clave que elegiste. La cuenta no trae plazas: si eres "
+                       "propietario, Administración vinculará tu estacionamiento.")
+        elif estado == "pendiente":
             mensaje = ("Administración revisará la solicitud y se pondrá en contacto contigo.")
         elif estado == "aprobada":
-            mensaje = ("La solicitud fue aprobada. Administración te entregará las credenciales "
+            mensaje = ("La solicitud fue aprobada. Administración te entregará la nueva clave "
                        "por el contacto indicado.")
         else:
             mensaje = ("La solicitud fue rechazada. Si necesitas más información, contacta a Administración.")
@@ -284,7 +367,7 @@ def pagina_solicitud(rol_app: str = "cliente", aviso: str = "", error: bool = Fa
     contacto = escape(valores.get("contacto", ""), quote=True)
     detalle = escape(valores.get("detalle", ""), quote=True)
     contenido = f"""<main class="login" id="contenido"><section class="card"><h2>Solicitar acceso</h2>
-<p>Completa tus datos. Administraci&oacute;n revisar&aacute; la solicitud y te entregar&aacute; el ID y la clave.</p>
+<p>Completa tus datos. Si pides una cuenta nueva, queda creada al enviar el formulario y entrar&aacute;s con la clave que elijas. Si perdiste la clave, Administraci&oacute;n revisar&aacute; el pedido.</p>
 <form method="post" action="/solicitar">
 <label for="tipo">Motivo</label><select id="tipo" name="tipo" required>
 {_opcion("alta", "Quiero una cuenta nueva", tipo)}{_opcion("reset", "Perd&iacute; mi clave", tipo)}
@@ -293,6 +376,7 @@ def pagina_solicitud(rol_app: str = "cliente", aviso: str = "", error: bool = Fa
 {_opcion("cliente", "Usuario", rol)}{_opcion("propietario", "Propietario", rol)}
 </select>
 <label for="nombre">Nombre completo</label><input id="nombre" name="nombre" maxlength="80" value="{nombre}" required>
+<label for="clave">Clave para la cuenta nueva (4 a 64 caracteres)</label><input id="clave" name="clave" type="password" maxlength="64" autocomplete="new-password">
 <label for="usuario">ID de la cuenta (obligatorio si perdiste la clave)</label><input id="usuario" name="usuario" inputmode="numeric" pattern="[0-9]*" maxlength="19" value="{usuario}">
 <label for="contacto">Correo o tel&eacute;fono de contacto</label><input id="contacto" name="contacto" maxlength="120" value="{contacto}" required>
 <label for="detalle">Mensaje (opcional)</label><input id="detalle" name="detalle" maxlength="300" value="{detalle}">
@@ -304,7 +388,7 @@ def pagina_solicitud(rol_app: str = "cliente", aviso: str = "", error: bool = Fa
 def _tabla(titulo, columnas, filas) -> str:
     nombre = escape(titulo)
     if not filas:
-        return '<p class="muted">Sin registros.</p>'
+        return '<p class="muted sin-datos">Sin registros.</p>'
     cabecera = "".join(f'<th scope="col">{escape(c)}</th>' for c in columnas)
     cuerpo = []
     for fila in filas:
@@ -338,6 +422,15 @@ def _campo(accion, campo, valores, opciones) -> str:
     valor = valores.get(campo, "")
     obligatorio = "" if campo in {"motivo", "hora"} else " required"
     label = f'<label for="{id_campo}">{etiqueta}</label>'
+    if tipo == "dias":
+        casillas = ['<label class="check"><input type="checkbox" name="todos" value="1"'
+                    + (" checked" if valores.get("todos") else "") + "> Todos</label>"]
+        for indice, nombre in enumerate(DIAS):
+            marca = " checked" if valores.get(f"dia{indice}") else ""
+            casillas.append(f'<label class="check"><input type="checkbox" name="dia{indice}"'
+                            f' value="1"{marca}> {nombre}</label>')
+        return (f'<fieldset class="dias" id="{id_campo}"><legend>{etiqueta}</legend>'
+                f'{"".join(casillas)}</fieldset>')
     if tipo == "select":
         elementos = ['<option value="">Selecciona</option>']
         for ident, texto in opciones.get(f"{accion}_{campo}", opciones.get(campo, ())):
@@ -360,7 +453,7 @@ def _falta_opcion(accion: str, campos, opciones) -> bool:
 
 
 def pagina_panel(con, rol, usuario, csrf, ahora, pagina, accion="", aviso="", valores=None,
-                 cancelar=None, simulacion=False):
+                 cancelar=None, simulacion=False, filtros=None):
     paginas = dict(PAGINAS[rol])
     if pagina not in paginas:
         pagina = next(iter(paginas))
@@ -371,6 +464,10 @@ def pagina_panel(con, rol, usuario, csrf, ahora, pagina, accion="", aviso="", va
     encabezado = (f'{identidad}<form method="post" action="/salir">'
                   f'{_oculto("csrf", csrf)}<button>Cerrar sesi&oacute;n</button></form>')
     formularios, vistas = [], []
+    if rol == "admin" and pagina == "dashboard":
+        vistas.append(dashboard_html(con, ahora, filtros or {}))
+    if rol == "propietario" and pagina == "dashboard":
+        vistas.append(html_propietario(con, usuario, ahora, filtros or {}))
     if rol == "propietario" and not opciones["plaza"]:
         aviso = aviso or "Administración debe vincular una plaza para que puedas ofrecerla."
     principal = PRINCIPAL[(rol, pagina)]
@@ -526,10 +623,11 @@ class Manejador(BaseHTTPRequestHandler):
             sesion = None
         return token, sesion
 
-    def _panel(self, sesion, pagina, accion="", aviso="", valores=None, cancelar=None, codigo=200):
+    def _panel(self, sesion, pagina, accion="", aviso="", valores=None, cancelar=None, codigo=200,
+               filtros=None):
         self._html(pagina_panel(self.server.con, self.server.rol, sesion.usuario, sesion.csrf,
                                 self.server.ahora(), pagina, accion, aviso, valores, cancelar,
-                                self.server.simulacion), codigo)
+                                self.server.simulacion, filtros), codigo)
 
     def do_GET(self):
         if not self._host():
@@ -578,9 +676,9 @@ class Manejador(BaseHTTPRequestHandler):
         if not ruta:
             self._volver(PAGINAS[self.server.rol][0][0])
             return
-        accion = parse_qs(url.query).get("accion", [""])[0]
+        parametros = {clave: valores[0] for clave, valores in parse_qs(url.query).items()}
         aviso, sesion.aviso = sesion.aviso, ""
-        self._panel(sesion, ruta, accion, aviso)
+        self._panel(sesion, ruta, parametros.get("accion", ""), aviso, filtros=parametros)
 
     def _form(self):
         try:
@@ -588,7 +686,7 @@ class Manejador(BaseHTTPRequestHandler):
             if not 0 <= largo <= MAX_CUERPO or self.headers.get_content_type() != "application/x-www-form-urlencoded":
                 raise ValueError()
             cuerpo = self.rfile.read(largo).decode("utf-8")
-            return {k: v[0] for k, v in parse_qs(cuerpo, keep_blank_values=True, max_num_fields=12).items()}
+            return {k: v[0] for k, v in parse_qs(cuerpo, keep_blank_values=True, max_num_fields=40).items()}
         except (UnicodeDecodeError, ValueError):
             self.send_error(400, "Formulario invalido")
             return None
@@ -619,12 +717,23 @@ class Manejador(BaseHTTPRequestHandler):
             if len(detalle) > 300:
                 raise ValueError("El mensaje es demasiado largo.")
             usuario = leer_id(form.get("usuario", "")) if tipo == "reset" else None
+            clave = (form.get("clave") or "").strip()
+            if tipo == "alta" and not 4 <= len(clave) <= 64:
+                raise ValueError("Elige una clave de 4 a 64 caracteres.")
             solicitud_id, token = crear_solicitud(self.server.con, tipo, rol, nombre, contacto,
                                                   detalle, self.server.ahora(), usuario)
-        except (ValueError, TypeError) as error:
+            if tipo == "alta":
+                sistema = Sistema(self.server.con, autoconfirmar=False)
+                usuario = sistema.alta_automatica(rol, nombre, clave, self.server.ahora())
+                resolver_solicitud(self.server.con, solicitud_id, "aprobada",
+                                   self.server.ahora(), usuario)
+                self.server.con.commit()
+        except (ValueError, TypeError, ReglaError) as error:
             self._html(pagina_solicitud(self.server.rol, f"No se pudo: {error}", True, valores=form), 422)
             return
         recientes.append(ahora)
+        if tipo == "reset":
+            notificar_solicitud(solicitud_id, tipo, rol, nombre, contacto, detalle, token)
         self._volver("solicitar", f"ok-{solicitud_id}-{token}")
 
     def _ingresar(self, form):
@@ -704,6 +813,7 @@ class Manejador(BaseHTTPRequestHandler):
         if vista_previa:
             self._panel(sesion, pagina, accion, valores=form, cancelar=vista_previa)
             return
+        notificar(rol, sesion.usuario, accion, aviso, form, con)
         sesion.aviso = aviso
         self._volver(pagina, accion if accion != "cancelar" else "prever_cancelacion")
 
@@ -711,11 +821,14 @@ class Manejador(BaseHTTPRequestHandler):
         pass
 
 
-def serve(rol: str, puerto: int | None = None, simulacion: bool = False) -> None:
+def serve(rol: str, puerto: int | None = None, simulacion: bool = False, avisar: bool = True) -> None:
+    if rol == "admin" and (puerto is None or puerto == PUERTOS["admin"]):
+        iniciar_polling()
     with closing(conectar()) as con:
         sembrar(con)
         with Servidor(("127.0.0.1", PUERTOS[rol] if puerto is None else puerto), rol, con, simulacion) as servidor:
-            print(f"{TITULOS[rol]}: http://localhost:{servidor.server_port}", flush=True)
+            if avisar:
+                print(f"{TITULOS[rol]}: http://localhost:{servidor.server_port}", flush=True)
             servidor.serve_forever()
 
 

@@ -1,0 +1,192 @@
+{
+ "bloques_totales": 36000,
+ "bloques_disponibles": 15289,
+ "ociosidad_global": 0.42469444444444443,
+ "horas_ociosas_total": 7644.5,
+ "horas_capacidad_total": 18000.0,
+ "hora_max": [
+  "15:30",
+  0.824
+ ],
+ "hora_min_operativa": [
+  "23:30",
+  0.001
+ ],
+ "dia_max": [
+  "Martes",
+  0.44722222222222224
+ ],
+ "dia_min": [
+  "Viernes",
+  0.38430555555555557
+ ],
+ "estac_top": [
+  [
+   "E18",
+   0.6166666666666667
+  ],
+  [
+   "E05",
+   0.5875
+  ],
+  [
+   "E16",
+   0.5680555555555555
+  ],
+  [
+   "E11",
+   0.5652777777777778
+  ],
+  [
+   "E02",
+   0.5597222222222222
+  ]
+ ],
+ "estac_bot": [
+  [
+   "E31",
+   0.20833333333333334
+  ],
+  [
+   "E32",
+   0.20277777777777778
+  ],
+  [
+   "E37",
+   0.19166666666666668
+  ],
+  [
+   "E34",
+   0.16111111111111112
+  ],
+  [
+   "E33",
+   0.14166666666666666
+  ]
+ ],
+ "disp_semana": [
+  0.4278888888888889,
+  0.4371111111111111,
+  0.42488888888888887,
+  0.4088888888888889
+ ],
+ "oficina_rango": [
+  "08:30",
+  "18:00"
+ ],
+ "oficina_disp": 0.6883,
+ "oficina_share_ociosidad": 0.9003858983582969,
+ "fuera_oficina_disp": 0.0951875,
+ "libres_simult_oficina": [
+  34.415,
+  11,
+  45
+ ],
+ "tarifa": {
+  "Valle AM": {
+   "bloque": 600,
+   "hora": 1200
+  },
+  "Punta Oficina": {
+   "bloque": 900,
+   "hora": 1800
+  },
+  "Valle PM": {
+   "bloque": 600,
+   "hora": 1200
+  },
+  "Nocturna": {
+   "bloque": 400,
+   "hora": 800
+  }
+ },
+ "tope_diario": 9000,
+ "Imax_4sem": 13254800.0,
+ "Imax_semana": 3313700.0,
+ "Imax_dia": 662740.0,
+ "Imax_mes": 14580280.0,
+ "Imax_por_estac_mes": 291605.6,
+ "politica_base": {
+  "theta": 0.85,
+  "margen_bloques": 2,
+  "bloques_ofrecidos": 6872,
+  "horas_ofrecidas": 3436.0,
+  "pct_ociosidad_capturada": 0.4494734776636798,
+  "pct_capacidad_total": 0.19088888888888889,
+  "ingreso_potencial_4sem": 6128400.0,
+  "ingreso_esperado_4sem": 3677040.0,
+  "ingreso_esperado_mes": 4044744.0,
+  "tasa_conflicto_bloques": 0.0,
+  "conflicto_bloques": 0,
+  "ventanas_dia": 660,
+  "ventanas_con_conflicto": 0,
+  "IRP": 0.0,
+  "conflictos_simult_max": 0,
+  "conflictos_simult_p99": 0.0,
+  "conflictos_simult_prom": 0.0
+ },
+ "demanda_sens": {
+  "0.4": 2696496.0,
+  "0.6": 4044744.0,
+  "0.8": 5392992.0
+ },
+ "reparto_mes": {
+  "Propietario": 2831320.8,
+  "Administración": 606711.6,
+  "Plataforma": 606711.6
+ },
+ "estac_activos": 43,
+ "prop_ingreso_prom": 65844.66976744185,
+ "prop_ingreso_med": 55994.399999999994,
+ "prop_ingreso_max": 153568.8,
+ "prop_ingreso_p25": 24948.0,
+ "costos_mes": {
+  "Pasarela de pago (2,5% del bruto)": 101118.6,
+  "Hosting y servicios cloud": 60000,
+  "Mantención y soporte (10 h/mes)": 150000,
+  "Provisión incidencias/compensaciones": 80894.88
+ },
+ "costo_total_mes": 392013.48,
+ "margen_operador_1edificio": 214698.12,
+ "edificios_breakeven": 0.6461282098446774,
+ "edificios_be_ajustado": 0.49446887120668204,
+ "politica_base_cv": {
+  "theta": 1.0,
+  "margen_bloques": 2,
+  "horas_ofrecidas": 3994.0,
+  "pct_ociosidad_capturada": 0.5224671332330434,
+  "ingreso_potencial_4sem": 7111800.0,
+  "ingreso_esperado_4sem": 4267080.0,
+  "ingreso_esperado_mes": 4693788.0,
+  "conflicto_bloques": 964,
+  "tasa_conflicto_bloques": 0.12068102153229844,
+  "horas_conflicto": 482.0,
+  "ventanas_dia": 753,
+  "ventanas_con_conflicto": 190,
+  "IRP": 0.25232403718459495,
+  "simult_max": 7,
+  "simult_p99": 5.0,
+  "simult_p999": 7.0,
+  "simult_prom": 1.3388888888888888,
+  "pct_bloques_sin_conflicto": 0.43333333333333335
+ },
+ "reparto_mes_cv": {
+  "Propietario": 3285651.5999999996,
+  "Administración": 704068.2,
+  "Plataforma": 704068.2
+ },
+ "costos_mes_cv": {
+  "Pasarela de pago (2,5% del bruto)": 117344.70000000001,
+  "Hosting y servicios cloud": 60000,
+  "Mantención y soporte (10 h/mes)": 150000,
+  "Provisión incidencias/compensaciones": 93875.76
+ },
+ "costo_total_mes_cv": 421220.46,
+ "margen_operador_cv": 282847.73999999993,
+ "edificios_be_cv": 0.42609508567493887,
+ "cv_activos": 43,
+ "cv_prop_prom": 65844.66976744185,
+ "cv_prop_med": 55994.399999999994,
+ "cv_prop_max": 153568.8,
+ "cv_prop_p25": 24948.0
+}

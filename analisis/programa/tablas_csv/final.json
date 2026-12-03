@@ -1,0 +1,108 @@
+{
+ "ociosidad": 0.42469444444444443,
+ "horas_ociosas": 7644.5,
+ "horas_capacidad": 18000.0,
+ "oficina": {
+  "disp": 0.6883,
+  "share": 0.9003858983582969,
+  "libres_prom": 34.415,
+  "libres_min": 11
+ },
+ "fuera_oficina": 0.0951875,
+ "pico": [
+  "15:30",
+  0.824
+ ],
+ "dia_max": [
+  "Martes",
+  0.44722222222222224
+ ],
+ "dia_min": [
+  "Viernes",
+  0.38430555555555557
+ ],
+ "disp_semana": [
+  0.4278888888888889,
+  0.4371111111111111,
+  0.42488888888888887,
+  0.4088888888888889
+ ],
+ "estac_disp_min": 0.14166666666666666,
+ "estac_disp_max": 0.6166666666666667,
+ "Imax": {
+  "dia": 662740.0,
+  "semana": 3313700.0,
+  "cuatro_sem": 13254800.0,
+  "mes": 14580280.0
+ },
+ "politica": {
+  "confiables": 29,
+  "horas_mes": 2501.4,
+  "bloques_semana": 1137,
+  "pct_ociosidad_capturada": 0.3089673913043478,
+  "pct_capacidad_total": 0.12633333333333333,
+  "reservas_semana": 304,
+  "IRR": 0.1118421052631579,
+  "conflictos_semana": 34,
+  "horas_conflicto_mes": 266.2,
+  "comodin_max": 3,
+  "comodin_p99": 3.0,
+  "ingreso_potencial_mes": 4460280.0,
+  "ingreso_esperado_mes": 2676168.0
+ },
+ "reparto_mes": {
+  "Propietarios": 1873317.5999999999,
+  "Administración": 401425.2,
+  "Plataforma": 401425.2
+ },
+ "reparto_anual": {
+  "Propietarios": 22479811.2,
+  "Administración": 4817102.4,
+  "Plataforma": 4817102.4
+ },
+ "sin_scoring": {
+  "IRR": 0.14772727272727273,
+  "ingreso_esperado_mes": 3819024.0,
+  "comodin_max": 5,
+  "horas_mes": 3581.6000000000004
+ },
+ "prop": {
+  "n": 28,
+  "prom": 66904.19999999998,
+  "med": 72626.4,
+  "p25": 25779.6,
+  "p75": 101039.4,
+  "max": 136382.4,
+  "min": 3326.3999999999996
+ },
+ "arriendo_mensual_mercado": [
+  70000,
+  78000
+ ],
+ "prop_vs_arriendo": 0.9814378378378378,
+ "costos_mes": {
+  "Pasarela de pago (2,5% del bruto)": 66904.2,
+  "Hosting y servicios cloud": 60000,
+  "Mantención y soporte (10 h/mes)": 150000,
+  "Provisión de incidencias y compensaciones": 53523.36
+ },
+ "costo_total_mes": 330427.56,
+ "margen_plataforma_mes": 70997.64000000001,
+ "edificios_breakeven": 0.7473372374230616,
+ "inversion_desarrollo": [
+  6000000,
+  9000000
+ ],
+ "payback_meses": [
+  84.50985131336758,
+  126.76477697005137
+ ],
+ "admin_anual": 4817102.4,
+ "demanda_sens": {
+  "0.4": 1784112.0,
+  "0.5": 2230140.0,
+  "0.6": 2676168.0,
+  "0.7": 3122196.0,
+  "0.8": 3568224.0
+ }
+}

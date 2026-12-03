@@ -6,3 +6,5 @@ docs/superpowers/
 .atl/
 tests/
 docs/guion_demo.md
+telegram.local.json
+telegram.offset

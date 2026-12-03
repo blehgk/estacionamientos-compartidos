@@ -2,10 +2,11 @@ from argparse import ArgumentParser
 from contextlib import closing
 from datetime import datetime
 
-from .acceso import ADMIN_ID, autenticar, pedir_clave
+from .acceso import ADMIN_ID
 
 from .acciones import (ALTAS_USUARIO, CONFIRMAR, FORMS, NOMBRES, VISTAS, creditos_texto, ejecutar,
                        leer_fecha, leer_id, texto_celda)
+from .avisos import notificar
 from .db import conectar, consultar, sembrar
 from .modelos import ReglaError
 from .paneles import ACCIONES_SIN_HORA, CAMPOS, OPCIONES, panel_data, procesar
@@ -135,6 +136,7 @@ def _administracion(con, simulacion: bool) -> None:
             print("No se pudo: revisa los datos ingresados.")
         else:
             print(aviso)
+            notificar("admin", ADMIN_ID, clave, aviso, form, con)
 
 
 def main() -> None:
@@ -143,6 +145,4 @@ def main() -> None:
     args = parser.parse_args()
     with closing(conectar()) as con:
         sembrar(con)
-        if not autenticar(con, "admin", ADMIN_ID, pedir_clave("Clave de Administrador: ")):
-            raise SystemExit("Acceso incorrecto. Configura la clave con python -m estacionamientos.acceso.")
         _administracion(con, args.simulacion)
