@@ -197,7 +197,7 @@ class Guia:
         self.texto(
             M,
             805,
-            f"Guía del {self.rotulo()} · v1.0 · diciembre de 2026",
+            f"Guía del {self.rotulo()} · v1.1 · diciembre de 2026",
             7.3,
             color=GRIS_CLARO,
         )
@@ -681,7 +681,7 @@ class Guia:
         c.line(M, 60, M + 96, 60)
         c.setStrokeAlpha(1)
         self.texto(
-            DER, 50, "v1.0  ·  DICIEMBRE DE 2026", 7.2, "Helvetica", BLANCO, "der"
+            DER, 50, "v1.1  ·  DICIEMBRE DE 2026", 7.2, "Helvetica", BLANCO, "der"
         )
 
         c.setFillColor(colors.white)
@@ -761,7 +761,8 @@ def guia_usuario(ruta: str) -> None:
         ],
         ("http://localhost:8000", "3", "1234"),
         "Si pierdes la clave, en /solicitar eliges «Perdí mi clave» y Administración restablece el "
-        "acceso. La guía usa la base de demostración: cliente 3 con saldo inicial de $20.000.",
+        "acceso. La guía usa la base de demostración: cliente 3 con saldo inicial de $20.000. "
+        "Las cifras de las maquetas son ejemplos; la demo parte con los datos de prueba.",
     )
     g.pie()
 
@@ -818,7 +819,7 @@ def guia_usuario(ruta: str) -> None:
         10,
         color=g.color,
     )
-    yy = g.campo(ix, yy + 26, iw, "ID de la cuenta", "3")
+    yy = g.campo(ix, yy + 26, iw, "Número de cuenta", "3")
     yy = g.campo(ix, yy, iw, "Clave", "••••")
     g.boton(ix, yy + 4, iw, "Entrar")
     g.texto(
@@ -1079,20 +1080,20 @@ def guia_usuario(ruta: str) -> None:
         M,
         y + 10,
         310,
-        ("#", "Plaza", "Inicio", "Estado", "Total"),
+        ("#", "Plaza", "Horario", "Estado", "Monto", "Garantía"),
         (
-            ("12", "Plaza 1", "20-11 15:00", "confirmada", "$5.400"),
-            ("11", "Plaza 2", "19-11 09:00", "cerrada", "$1.800"),
-            ("10", "—", "18-11 18:00", "cancelada", "$0"),
+            ("12", "Plaza 1", "20-11 15:00", "Confirmada", "$3.600", "$1.800"),
+            ("11", "Plaza 2", "19-11 09:00", "Finalizada", "$1.800", "$0"),
+            ("10", "—", "18-11 18:00", "Cancelada", "$1.200", "$0"),
         ),
-        (0.45, 1.1, 1.15, 1.1, 0.9),
-        7.9,
+        (0.35, 0.9, 1.45, 0.95, 0.8, 0.8),
+        7.4,
         resaltar=0,
     )
     g.texto(
         M,
         y + 14,
-        "El total ya considera base, recargo y créditos de esa reserva.",
+        "La tabla separa monto y garantía; la garantía se devuelve al registrar la llegada.",
         7.2,
         "Helvetica-Oblique",
         GRIS_CLARO,
@@ -1100,7 +1101,7 @@ def guia_usuario(ruta: str) -> None:
 
     g.texto(378, 198, "CÓMO SE LEE EL MONTO", 7.2, "Helvetica-Bold", g.color)
     conceptos = (
-        ("Base", "Monto de la franja según la banda horaria."),
+        ("Monto", "Precio de la franja según la banda horaria."),
         ("Garantía", "50 % del monto, mínimo $500; vuelve al llegar."),
         ("Recargo", "$60 por minuto desde el minuto 6 de atraso."),
         ("Crédito", "Devolución por llegada, cancelación o reubicación."),
@@ -1110,12 +1111,12 @@ def guia_usuario(ruta: str) -> None:
         g.texto(378, yy + 9, nombre, 8.8, "Helvetica-Bold", TINTA)
         g.parrafo(378, yy + 21, 168, detalle, 7.6, 10.4, color=GRIS)
 
-    g.texto(M, 420, "MI ACTIVIDAD", 7.4, "Helvetica-Bold", g.color)
+    g.texto(M, 420, "MOVIMIENTOS DE SALDO", 7.4, "Helvetica-Bold", g.color)
     g.caja(M, 432, 300, 138)
     eventos = (
-        ("Hoy 15:02", "Llegada registrada", "+$1.800"),
-        ("Hoy 14:58", "Reserva confirmada · plaza 1", "$3.600"),
-        ("Ayer 18:20", "Saldo cargado por Administración", "+$20.000"),
+        ("Hoy 15:02", "Garantía devuelta", "+$1.800"),
+        ("Hoy 14:58", "Pago de reserva", "−$5.400"),
+        ("Ayer 18:20", "Recarga de saldo", "+$20.000"),
     )
     for i, (hora, evento, valor) in enumerate(eventos):
         yy = 452 + i * 38
@@ -1138,7 +1139,7 @@ def guia_usuario(ruta: str) -> None:
 
     g.texto(M, 600, "CÓMO SE FORMA EL TOTAL", 7.2, "Helvetica-Bold", g.color)
     cajas = (
-        ("Base", "$3.600", BLANCO, TINTA),
+        ("Monto", "$3.600", BLANCO, TINTA),
         ("Garantía", "$1.800", BLANCO, TINTA),
         ("Total reservado", "$5.400", g.color, BLANCO),
         ("Crédito al cancelar", "$5.400", VERDE_F, VERDE),
@@ -1290,7 +1291,8 @@ def guia_propietario(ruta: str) -> None:
         ],
         ("http://localhost:8001", "2", "1234"),
         "El Propietario 1 (ID 1) es dueño de la Plaza 1 y también tiene acceso, para la demo de dos ventanas. "
-        "Una cuenta nueva nace sin plazas: Administración vincula el estacionamiento.",
+        "Una cuenta nueva nace sin plazas: Administración vincula el estacionamiento. "
+        "Las cifras de las maquetas son ejemplos.",
     )
     g.pie()
 
@@ -1338,7 +1340,7 @@ def guia_propietario(ruta: str) -> None:
         10.2,
         color=GRIS,
     )
-    yy = g.campo(ix, yy + 30, iw, "ID de la cuenta", "2")
+    yy = g.campo(ix, yy + 30, iw, "Número de cuenta", "2")
     yy = g.campo(ix, yy, iw, "Clave", "••••")
     g.boton(ix, yy + 4, iw, "Entrar")
     g.texto(
@@ -1399,7 +1401,7 @@ def guia_propietario(ruta: str) -> None:
     g.caja(M, y, 230, 196)
     g.badge(M + 16, y + 16, 1, 20)
     g.texto(M + 42, y + 30, "Ofrecer la plaza", 10.6, "Helvetica-Bold", TINTA)
-    yy = g.seleccion(M + 16, y + 48, 198, "Estacionamiento", "#2 · Plaza 2 · normal")
+    yy = g.seleccion(M + 16, y + 48, 198, "Plaza", "#2 · Plaza 2 · Nivel -1")
     g.boton(M + 16, yy + 4, 198, "Ofrecer plaza")
     g.parrafo(
         M + 16,
@@ -1550,7 +1552,7 @@ def guia_propietario(ruta: str) -> None:
     g.caja(M, y, 244, 204)
     g.badge(M + 16, y + 16, 1, 20)
     g.texto(M + 42, y + 30, "Bloquear por horario", 10.6, "Helvetica-Bold", TINTA)
-    g.seleccion(M + 16, y + 46, 212, "Estacionamiento", "#2 · Plaza 2")
+    g.seleccion(M + 16, y + 46, 212, "Plaza", "#2 · Plaza 2")
     g.c.setFillColor(BLANCO)
     g.c.setStrokeColor(LINEA)
     g.c.setLineWidth(0.7)
@@ -1585,7 +1587,7 @@ def guia_propietario(ruta: str) -> None:
         11.0,
         color=GRIS,
     )
-    g.seleccion(316, y + 104, 217, "Estacionamiento", "#2 · Plaza 2 · ocupada")
+    g.seleccion(316, y + 104, 217, "Plaza", "#2 · Plaza 2 · Ocupada")
     g.boton(316, y + 156, 217, "Vuelvo ahora", principal=False)
     g.texto(
         316,
@@ -1847,7 +1849,8 @@ def guia_admin(ruta: str) -> None:
         ],
         ("http://localhost:8002", "1", "1234"),
         "Aquí puedes crear cuentas con el nombre, emitir o restablecer accesos y resolver las altas "
-        "que llegan solas desde /solicitar. La clave se muestra una sola vez.",
+        "que llegan solas desde /solicitar. La clave se muestra una sola vez. "
+        "Las cifras de las maquetas son ejemplos.",
     )
     g.pie()
 
@@ -1895,7 +1898,7 @@ def guia_admin(ruta: str) -> None:
         10.2,
         color=GRIS,
     )
-    yy = g.campo(ix, yy + 30, iw, "ID de la cuenta", "1")
+    yy = g.campo(ix, yy + 30, iw, "Número de cuenta", "1")
     yy = g.campo(ix, yy, iw, "Clave", "••••")
     g.boton(ix, yy + 4, iw, "Entrar")
     g.texto(
