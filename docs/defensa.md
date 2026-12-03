@@ -53,13 +53,13 @@ responsable natural, no el único.
 |---|---|---|
 | ¿Los KPI están escritos a mano? | No: se calculan desde `reservas`, `historial` y `bloqueos` en cada consulta | 3 |
 | ¿Cómo demuestran que se actualiza solo? | Se consulta, se realiza una operación válida y se vuelve a consultar: los ingresos suben exactamente el monto | 3 |
-| ¿Qué significa la utilización de 27,8 %? | Que de las horas ofrecidas solo se vendió esa fracción; el resto es capacidad ofrecida sin demanda | 3 |
-| ¿Por qué el denominador es 1.440 horas? | 2 plazas × 30 días × 24 h; se descuentan las horas bloqueadas que se cruzan con el período | 3 |
+| ¿Qué significa la utilización de 24,4 %? | Que de las horas ofrecidas solo se vendió esa fracción; el resto es capacidad ofrecida sin demanda | 3 |
+| ¿Por qué el denominador es 1.488 horas? | 2 plazas × 31 días × 24 h; se descuentan los bloqueos y se respeta la ventana declarada por cada propietario | 3 |
 | ¿El historial ficticio es inventado? | Sí, y está rotulado: `origen = 'ficticio'`, aviso en pantalla y filtro para separarlo. Respeta las reglas del sistema | 3 |
 | ¿Cómo garantizan que el ficticio es coherente? | Duraciones de 60 a 120 min, sin solapamientos, precio por banda, cierre con salida; verificado con consulta de solapamientos en 0 | 3 |
 | ¿Por qué tres gráficos y no más? | Porque responden a las tres decisiones: cuándo se vende, a qué hora y a qué banda; más gráficos no agregan decisión | 3 |
 | ¿Qué pasa si cambio el filtro a inválido? | Cae al rango por defecto sin romper la página | 3 |
-| ¿Qué limitación tiene el denominador de utilización? | Usa el estado actual de cada plaza, no su historia de oferta, porque el esquema guarda un solo estado | 3 |
+| ¿Qué limitación tiene el denominador de utilización? | Usa el estado actual y el horario vigente de cada plaza, no su historia de oferta, porque el esquema guarda un solo estado por plaza | 3 |
 | ¿Qué ve el propietario en su dashboard? | Ingresos y su 70 %, reservas, horas vendidas, uso de su oferta, cancelaciones, próximas reservas y estado de sus plazas, con filtros de periodo y plaza | 3 |
 | ¿Y si el propietario se equivoca en el nombre o el horario? | Edita nombre y ubicación en Mis plazas; el horario se define por días o se quita, y cada cambio deja un evento en el historial | 2 |
 

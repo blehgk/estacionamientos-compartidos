@@ -608,15 +608,16 @@ aparte ni una planilla: es una página del sistema.
 
 | Indicador | Definición | Fórmula | Unidad | Fuente |
 |---|---|---|---|---|
-| Utilización de la capacidad ofrecida | Proporción de horas ofrecidas que se vendieron | horas vendidas / horas ofrecidas × 100 | % | `reservas`, `bloqueos`, `estacionamientos` |
+| Utilización de la capacidad ofrecida | Proporción de horas ofrecidas que se vendieron | horas vendidas / horas de la ventana declarada menos bloqueos × 100 | % | `reservas`, `horarios`, `bloqueos`, `estacionamientos` |
 | Ingresos del período | Monto bruto cobrado | suma de `monto` no cancelado | CLP | `reservas.monto` |
 | Duración promedio de estadía | Tiempo medio de ocupación | minutos / reservas cerradas | min | `reservas.inicio`, `reservas.fin` |
 | Tasa de cancelación | Proporción de solicitudes canceladas | canceladas / reservas × 100 | % | `reservas.estado` |
-| Frecuencia de contingencias | Eventos de prioridad del propietario por cada 100 reservas | (reubicaciones + cancelaciones sin comodín) / reservas × 100 | por 100 reservas | `historial.evento` |
+| Frecuencia de contingencias | Eventos de prioridad del propietario por cada 100 reservas | (reubicaciones + cancelaciones sin comodín + no presentaciones) / reservas × 100 | por 100 reservas | `historial.evento` |
 
-Cada denominador está explícito en la pantalla: horas ofrecidas es plazas normales
-por horas del período menos las horas bloqueadas que se cruzan con el período, y
-reservas del período son las que comienzan dentro del rango elegido.
+Cada denominador está explícito en la pantalla: horas ofrecidas es la suma de la
+ventana declarada por cada plaza normal (24 h si no declaró horario), menos las
+horas bloqueadas que se cruzan con el período; reservas del período son las que
+comienzan dentro del rango elegido.
 
 ### 6.3 Los tres gráficos y los filtros
 
@@ -631,55 +632,61 @@ sin romper la página.
 
 ### 6.4 Historial ficticio
 
-El botón «Generar historial ficticio» crea entre 1 y 90 días de operaciones pasadas
+El botón «Generar historial ficticio» está al final del dashboard, dentro de
+**Herramientas de demostración**, y crea entre 1 y 90 días de operaciones pasadas
 respetando las reglas del sistema: bloques de 30 minutos, duraciones de 60 a 120
-minutos, una reserva por plaza y franja, precio por banda y cierre con salida
-registrada. La semilla es fija, de modo que el resultado es reproducible.
+minutos, una reserva por plaza y franja, 30 minutos de separación entre usos,
+precio por banda y cierre con salida registrada. La semilla es fija, de modo que el
+resultado es reproducible, y pide confirmación antes de reemplazar el historial
+anterior.
 
-Con 30 días se generan 355 reservas y 1.065 eventos de historial, con cero
+Con 30 días se generan 309 reservas y 927 eventos de historial, con cero
 solapamientos. Todo queda con `origen = 'ficticio'`; la pantalla lo advierte con un
 aviso visible y el filtro permite aislarlo. Las observaciones originales del caso
-nunca se mezclan: quedan con `origen = 'real'`.
+nunca se mezclan: quedan con `origen = 'real'`. Las vistas operativas del cliente,
+del propietario y las tablas de reservas del administrador filtran `origen = 'real'`;
+el historial ficticio se consulta solo en el dashboard, donde se puede separar.
 
 ### 6.5 Prueba antes / después
 
-Escenario: 30 días de historial ficticio, del 2 de noviembre al 2 de diciembre,
-período del dashboard igual a ese rango y filtro «Todos». Luego se realiza una
+Escenario: 30 días de historial ficticio, del 7 de noviembre al 7 de diciembre de
+2026, período del dashboard igual a ese rango y filtro «Todos». Luego se realiza una
 reserva válida de dos horas, de 21:00 a 23:00, en la plaza 1, y se vuelve a
 consultar la página.
 
 | Indicador | Antes | Después |
 |---|---|---|
-| Utilización | 27,8 % | 27,9 % |
-| Ingresos | $663.500 | $665.100 |
+| Utilización | 24,4 % | 24,5 % |
+| Ingresos | $576.100 | $577.700 |
 | Duración promedio | 82 min | 82 min |
-| Cancelación | 14,4 % | 14,3 % |
+| Cancelación | 14,2 % | 14,2 % |
 | Contingencias | 0,0 | 0,0 |
 
 La reserva se cobró a $1.600, cuatro bloques de treinta minutos en banda Nocturna a
-$400 cada uno. Los ingresos suben exactamente ese monto, la utilización sube una
-décima porque el denominador son 1.440 horas ofrecidas y la tasa de cancelación
-baja porque el denominador incorpora una reserva no cancelada.
+$400 cada uno. Los ingresos suben exactamente ese monto y la utilización sube una
+décima porque el denominador son 1.488 horas ofrecidas. La tasa de cancelación se
+mantiene en 14,2 % al redondear.
 
 Una segunda prueba aísla la contingencia: con una reserva confirmada de dos horas en
 la plaza 1, se bloquea esa misma franja desde la app del propietario. El sistema
-reubica la reserva en el comodín y el indicador pasa de 0,0 a 100,0. No se modificó
-ningún archivo ni se recalculó nada a mano: se volvió a consultar la página.
+reubica la reserva en el comodín y el indicador deja de ser 0,0: pasa a 0,3 con un
+evento en 310 reservas. No se modificó ningún archivo ni se recalculó nada a mano:
+se volvió a consultar la página.
 
 ### 6.6 Interpretación para decidir
 
-La utilización de 27,8 % indica que casi tres cuartas partes de la capacidad
-ofrecida no se vende, y la hora de mayor ocupación es las 09:00 con 56,5 %. La
-lectura útil es concentrar la oferta y el esfuerzo comercial en la banda Punta
-Oficina, donde ocurren 215 de 305 reservas, antes que abrir plazas en la noche,
-donde solo se venden 6. Si la administración quisiera subir el ingreso sin ampliar
-la oferta, el dashboard muestra dónde está el margen: no en vender más horas
-nocturnas, sino en mejorar la conversión de la punta.
+La utilización de 24,4 % indica que casi tres cuartas partes de la capacidad
+ofrecida no se vende. La lectura útil es concentrar la oferta y el esfuerzo
+comercial en la banda Punta Oficina, que es la de mayor demanda en el historial,
+antes que abrir plazas en la noche, donde la demanda es menor. Si la administración
+quisiera subir el ingreso sin ampliar la oferta, el dashboard muestra dónde está el
+margen: no en vender más horas nocturnas, sino en mejorar la conversión de la punta
+y ajustar la ventana declarada por cada propietario.
 
 ### 6.7 Limitaciones de la extensión
 
-- La capacidad ofrecida usa el estado actual de cada plaza, no su historia de
-  oferta, porque el esquema guarda un solo estado por plaza.
+- La capacidad ofrecida usa el estado y el horario actuales de cada plaza, no su
+  historia de oferta, porque el esquema guarda un solo estado por plaza.
 - El reparto se calcula y se muestra; no genera transferencias ni pagos.
 - La frecuencia de contingencias cuenta eventos de prioridad del propietario; un
   rechazo administrativo no se cuenta como contingencia.

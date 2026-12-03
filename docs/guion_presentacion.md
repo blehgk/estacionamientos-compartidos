@@ -86,20 +86,23 @@ registradas en el historial, que es la base del dashboard».
 
 1. **Mostrar los valores iniciales** del dashboard con el período de 30 días y el
    filtro «Todos». Leer en voz alta tres KPI: utilización, ingresos y duración
-   promedio. Señalar que cada tarjeta muestra fórmula, unidad y fuente.
-2. **Mostrar los tres gráficos**: ingresos por día, reservas por banda (destacar que
-   215 de 305 están en Punta Oficina) y ocupación por hora (pico a las 09:00 con
-   56,5 %).
+   promedio. Abrir «Fórmula y fuente» en una tarjeta para mostrar que el cálculo
+   está explícito.
+2. **Mostrar los tres gráficos**: ingresos por día, reservas por banda (destacar la
+   concentración en Punta Oficina) y ocupación por hora (señalar la hora de mayor
+   ocupación).
 3. **Cambiar el filtro**: pasar a «Solo reales» y luego a un rango de una semana.
    Los KPI y los gráficos se recalculan sin tocar nada más.
 4. **Realizar una operación válida**: desde Administrador, asignar una reserva
-   pendiente; o desde la consola, generar 5 días de historial. Volver al dashboard.
+   pendiente; o desde Administrador → Dashboard → Herramientas de demostración,
+   generar 5 días de historial. Volver al dashboard.
 5. **Verificar el cambio esperado**: los ingresos suben exactamente el monto de la
-   reserva (ejemplo de la prueba: de $663.500 a $665.100 con una reserva de 2 h
+   reserva (ejemplo de la prueba: de $576.100 a $577.700 con una reserva de 2 h
    nocturnas a $1.600) y la utilización se mueve en la dirección esperada.
 6. **Contingencia en el dashboard**: bloquear una franja con reserva confirmada y
-   volver al dashboard. El KPI de contingencias pasa de 0,0 a 100,0.
-7. **Interpretar**: «la utilización de 27,8 % dice que no falta demanda, falta
+   volver al dashboard. El KPI de contingencias deja de ser 0,0 y pasa a 0,3 con un
+   evento en 310 reservas.
+7. **Interpretar**: «la utilización de 24,4 % dice que no falta demanda, falta
    conversión en la punta; por eso la decisión es concentrar oferta entre 08:00 y
    18:00, no abrir más horas de noche».
 8. **Declarar el dato ficticio**: el aviso en pantalla y el filtro de origen separan

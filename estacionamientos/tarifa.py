@@ -5,6 +5,7 @@ Valle AM $600, Punta Oficina $900, Valle PM $600 y Nocturna $400. Antes el
 sistema cobraba $30 por minuto, que equivale a la banda punta en todo horario y
 contradecia el analisis.
 """
+
 from datetime import datetime, timedelta
 
 BLOQUE_MIN = 30
@@ -15,12 +16,12 @@ BANDAS = (
     ("Nocturna", 21 * 60, 23 * 60 + 30, 400),
 )
 FUERA_DE_BANDA = 400
-REPARTO = (("Propietario", 70), ("Administracion", 15), ("Plataforma", 15))
+REPARTO = (("Propietario", 70), ("Administración", 15), ("Plataforma", 15))
 GARANTIA_PORCENTAJE = 50
 GARANTIA_MINIMA = 500
 TOLERANCIA_LLEGADA_MIN = 20
-BUFFER_MIN = 30          # separacion minima entre dos usos de la misma plaza
-CAMBIO_MIN = 10          # el cliente cambia de plaza hasta 10 min antes del inicio
+BUFFER_MIN = 30  # separacion minima entre dos usos de la misma plaza
+CAMBIO_MIN = 10  # el cliente cambia de plaza hasta 10 min antes del inicio
 
 
 def _minutos(momento: datetime) -> int:

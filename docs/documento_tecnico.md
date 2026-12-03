@@ -14,7 +14,7 @@
 | `estacionamientos/acceso.py` | Credenciales con sal y hash scrypt. `python -m estacionamientos.acceso` inicia la demo; con `--configurar CLAVE` solo cambia la clave de Administrador. |
 | `estacionamientos/paneles.py` | Autorizacion de operaciones, solicitudes de acceso y vistas segun rol y cuenta. |
 | `estacionamientos/tarifa.py` | Bandas horarias, precio por bloque de 30 minutos y reparto 70/15/15. |
-| `estacionamientos/dashboard.py` | Cinco KPI, tres graficos y reparto de ingresos, calculados en cada consulta. |
+| `estacionamientos/dashboard.py` | Cinco KPI, tres gráficos y reparto de ingresos, calculados en cada consulta. |
 | `estacionamientos/ficticio.py` | Genera el historial ficticio de demostracion, marcado con origen `ficticio`. |
 | `generar_guias.py` | Genera las tres guias ilustradas en PDF (Usuario, Propietario y Administrador) con portada, pasos, maquetas de las pantallas y contingencias. |
 | `main.py` | Punto de entrada de la version de terminal. |
@@ -46,19 +46,19 @@ Cada app expone solo sus rutas y muestra en cada pagina las acciones y tablas de
 |---|---|---|
 | Usuario | `/reservar` | Solicitar reserva en un paso: consulta, asigna y cobra; reglas de la reserva. |
 | Usuario | `/reservas` | Tabla de reservas propias y cancelacion con credito calculado. |
-| Usuario | `/actividad` | Historial de movimientos y creditos de la cuenta. |
+| Usuario | `/actividad` | Movimientos de saldo (recargas, pagos, reembolsos, garantías) e historial de reservas. |
 | Propietario | `/plazas` | Ofrecer o retirar la oferta de plazas y revisar su estado actual. |
 | Propietario | `/bloqueos` | Bloquear por horario, retirar bloqueos y ver los bloqueos vigentes. |
 | Propietario | `/actividad` | Reservas de sus plazas, Vuelvo ahora e historial. |
-| Propietario | `/dashboard` | Cinco KPI propios (ingresos, reservas, horas vendidas, uso de la oferta, contingencias), dos graficos, proximas reservas, estado de sus plazas y bloqueos. |
+| Propietario | `/dashboard` | Cinco KPI propios (ingresos, reservas, horas vendidas, uso de la oferta, contingencias), dos gráficos, su parte del 70%, próximas reservas, estado de sus plazas y bloqueos. |
 | Administrador | `/reservas` | Asignar, reasignar, rechazar, registrar salidas e historial. |
 | Administrador | `/plazas` | Vincular plazas, consultar disponibilidad y revisar bloqueos. |
 | Administrador | `/cuentas` | Crear clientes y propietarios, aprobar solicitudes, emitir accesos y ver usuarios. |
-| Administrador | `/dashboard` | Cinco KPI del periodo, tres graficos, filtros por fecha y origen, reparto de ingresos y generacion del historial ficticio. |
+| Administrador | `/dashboard` | Cinco KPI del periodo, tres gráficos, filtros por fecha y origen, reparto de ingresos y herramientas de demostración para generar historial ficticio. |
 
 ### Solicitud de acceso y credenciales
 
-Las apps de Usuario y Propietario exponen `GET/POST /solicitar` sin sesion. El formulario pide tipo (`alta` o `reset`), rol, nombre, contacto y, en el alta, la clave elegida. **El alta es automatica**: `Sistema.alta_automatica` crea la cuenta, emite el acceso y deja la solicitud en `aprobada` con el `usuario_id`; el recibo muestra el ID. La cuenta nace sin plazas, asi que vincular un estacionamiento sigue siendo una accion de Administracion. El `reset` queda pendiente y Administracion lo aprueba desde **Cuentas y accesos** emitiendo una clave nueva. La respuesta muestra la cuenta y la clave en campos separados con botones de copia y el aviso de que la clave no se vuelve a mostrar. La sesion de login usa PRG: un fallo redirige a `/?error=credenciales` y conserva el ID ingresado. El recibo publico usa un token no adivinable en la URL; sin token no expone nombre ni contacto.
+Las apps de Usuario y Propietario exponen `GET/POST /solicitar` sin sesión. El rol lo determina la app y el formulario pide tipo (`alta` o `reset`), nombre, contacto y, según el caso, la clave elegida o el ID de la cuenta. El campo que no corresponde se oculta y se deshabilita en el navegador. **El alta es automática**: `Sistema.alta_automatica` crea la cuenta, emite el acceso y deja la solicitud en `aprobada` con el `usuario_id`; el recibo muestra el ID y un enlace para iniciar sesión. La cuenta nace sin plazas, así que vincular un estacionamiento sigue siendo una acción de Administración. El `reset` queda pendiente, valida que el ID exista y Administración lo aprueba desde **Cuentas** emitiendo una clave nueva. La respuesta muestra la cuenta y la clave en campos separados con botones de copia y el aviso de que la clave no se vuelve a mostrar. La sesión de login usa PRG: un fallo redirige a `/?error=credenciales` y conserva el ID ingresado. El recibo público usa un token no adivinable en la URL; sin token no expone nombre ni contacto.
 
 ### Guias ilustradas por rol
 

@@ -1,0 +1,402 @@
+[
+  {
+    "n": 1,
+    "nombre": "Ana",
+    "perfil": "Estudiante de 19 años, solo usa el teléfono y nunca ha reservado un estacionamiento.",
+    "escenario": "alta",
+    "ok": true,
+    "detalle": "alta/reset correcto: http://127.0.0.1:18003/reservar"
+  },
+  {
+    "n": 2,
+    "nombre": "Bruno",
+    "perfil": "Repartidor apurado; elige una clave demasiado corta.",
+    "escenario": "alta",
+    "ok": true,
+    "detalle": "error mostrado: No se pudo: Elige una clave de 4 a 64 caracteres."
+  },
+  {
+    "n": 3,
+    "nombre": "Carla",
+    "perfil": "Oficinista que ya usa apps; quiere crear su cuenta y entrar sola.",
+    "escenario": "alta",
+    "ok": true,
+    "detalle": "alta/reset correcto: http://127.0.0.1:18009/reservar"
+  },
+  {
+    "n": 4,
+    "nombre": "Diego",
+    "perfil": "Olvidó su clave y no recuerda si su ID es el 3.",
+    "escenario": "alta",
+    "ok": true,
+    "detalle": "alta/reset correcto: http://127.0.0.1:18012/solicitar?accion=ok-1-Bfo4vQ26FzcR6UncBb6QffQH"
+  },
+  {
+    "n": 5,
+    "nombre": "Elena",
+    "perfil": "Persona mayor que usa el acceso de demostración y acepta los valores por defecto.",
+    "escenario": "reserva",
+    "ok": true,
+    "detalle": "reserva ok #1, saldo 17300"
+  },
+  {
+    "n": 6,
+    "nombre": "Félix",
+    "perfil": "Quiere ofrecer su plaza, pero entra a la app de Propietario sin plaza vinculada.",
+    "escenario": "alta",
+    "ok": true,
+    "detalle": "alta/reset correcto: http://127.0.0.1:18019/plazas"
+  },
+  {
+    "n": 7,
+    "nombre": "Gabriela",
+    "perfil": "Turista que escribe un nombre con símbolos y usa el teléfono.",
+    "escenario": "alta",
+    "ok": true,
+    "detalle": "alta/reset correcto: http://127.0.0.1:18021/reservar"
+  },
+  {
+    "n": 8,
+    "nombre": "Hugo",
+    "perfil": "Escribe un contacto que no es correo ni teléfono.",
+    "escenario": "alta",
+    "ok": true,
+    "detalle": "error mostrado: No se pudo: Escribe un correo válido o un teléfono de al menos 6 dígitos."
+  },
+  {
+    "n": 9,
+    "nombre": "Inés",
+    "perfil": "Propietaria que crea su cuenta y espera que Administración le vincule una plaza.",
+    "escenario": "alta",
+    "ok": true,
+    "detalle": "alta/reset correcto: http://127.0.0.1:18028/plazas"
+  },
+  {
+    "n": 10,
+    "nombre": "Javier",
+    "perfil": "Pide recuperar la clave de un ID que no existe.",
+    "escenario": "alta",
+    "ok": true,
+    "detalle": "error mostrado: No se pudo: No encontramos una cuenta con ese número. Revisa el ID o solicita una cuenta n"
+  },
+  {
+    "n": 11,
+    "nombre": "Karen",
+    "perfil": "Usuaria con saldo que reserva una hora en el horario de oficina.",
+    "escenario": "reserva",
+    "ok": true,
+    "detalle": "reserva ok #1, saldo 17300"
+  },
+  {
+    "n": 12,
+    "nombre": "Luis",
+    "perfil": "Intenta reservar para una hora que ya pasó.",
+    "escenario": "reserva_invalida",
+    "ok": true,
+    "detalle": "validación nativa del navegador; no se creó la reserva"
+  },
+  {
+    "n": 13,
+    "nombre": "Marta",
+    "perfil": "Quiere reservar tres horas para una reunión larga.",
+    "escenario": "reserva_invalida",
+    "ok": true,
+    "detalle": "rechazo: No se pudo: La reserva debe durar entre 1 y 2 horas."
+  },
+  {
+    "n": 14,
+    "nombre": "Nico",
+    "perfil": "Intenta reservar de noche y terminar al día siguiente.",
+    "escenario": "reserva_invalida",
+    "ok": true,
+    "detalle": "rechazo: No se pudo: La reserva debe comenzar y terminar el mismo día."
+  },
+  {
+    "n": 15,
+    "nombre": "Olga",
+    "perfil": "Reserva con solo diez minutos de anticipación.",
+    "escenario": "reserva_invalida",
+    "ok": true,
+    "detalle": "validación nativa del navegador; no se creó la reserva"
+  },
+  {
+    "n": 16,
+    "nombre": "Pablo",
+    "perfil": "Quiere reservar con más de una semana de anticipación.",
+    "escenario": "reserva_invalida",
+    "ok": true,
+    "detalle": "validación nativa del navegador; no se creó la reserva"
+  },
+  {
+    "n": 17,
+    "nombre": "Quique",
+    "perfil": "Intenta reservar dos veces en la misma franja.",
+    "escenario": "doble_reserva",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "n": 18,
+    "nombre": "Rosa",
+    "perfil": "Reserva dos horas en la banda de la tarde y quiere ver el precio antes de pagar.",
+    "escenario": "reserva",
+    "ok": true,
+    "detalle": "reserva ok #1, saldo 16400"
+  },
+  {
+    "n": 19,
+    "nombre": "Sofía",
+    "perfil": "Reserva y luego cambia a la plaza de mejor ajuste.",
+    "escenario": "cambiar",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "n": 20,
+    "nombre": "Tomás",
+    "perfil": "Solo usa el teclado y necesita que el formulario se pueda enviar con Enter.",
+    "escenario": "teclado",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "n": 21,
+    "nombre": "Úrsula",
+    "perfil": "Usa lector de pantalla; revisa etiquetas, foco y campos ocultos.",
+    "escenario": "accesibilidad",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "n": 22,
+    "nombre": "Valeria",
+    "perfil": "Reserva desde el teléfono y revisa que no haya scroll horizontal.",
+    "escenario": "reserva",
+    "ok": true,
+    "detalle": "reserva ok #1, saldo 17300"
+  },
+  {
+    "n": 23,
+    "nombre": "Willy",
+    "perfil": "Hace doble clic en el botón de reservar por impaciencia.",
+    "escenario": "doble",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "n": 24,
+    "nombre": "Ximena",
+    "perfil": "Cancela con más de una hora de anticipación.",
+    "escenario": "cancelar",
+    "ok": true,
+    "detalle": "cancelación 100%: saldo 20000"
+  },
+  {
+    "n": 25,
+    "nombre": "Yago",
+    "perfil": "Cancela treinta minutos antes del inicio.",
+    "escenario": "cancelar",
+    "ok": true,
+    "detalle": "cancelación 50%: saldo 19100"
+  },
+  {
+    "n": 26,
+    "nombre": "Zulema",
+    "perfil": "Cuenta nueva sin saldo; pide recarga y luego reserva.",
+    "escenario": "recarga_y_reserva",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "n": 27,
+    "nombre": "Andrés",
+    "perfil": "Tiene $1.300 y quiere reservar dos horas; no le alcanza.",
+    "escenario": "reserva_invalida",
+    "ok": true,
+    "detalle": "rechazo: No se pudo: Saldo insuficiente: la reserva cuesta $3.600 y la garantía $1.800, y tu saldo es $1.300. Pide una "
+  },
+  {
+    "n": 28,
+    "nombre": "Beatriz",
+    "perfil": "Entra con saldo cero y busca qué hacer para recargar.",
+    "escenario": "no_saldo",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "n": 29,
+    "nombre": "Cristóbal",
+    "perfil": "Pide a Administración que le cargue saldo a su cuenta.",
+    "escenario": "admin",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "n": 30,
+    "nombre": "Daniela",
+    "perfil": "Intenta reservar cuando no queda ninguna plaza ofrecida.",
+    "escenario": "reserva_invalida",
+    "ok": true,
+    "detalle": "rechazo: No se pudo: No hay estacionamientos disponibles para ese periodo."
+  },
+  {
+    "n": 31,
+    "nombre": "Emilio",
+    "perfil": "Llega diez minutos después del inicio y registra su llegada.",
+    "escenario": "llegada",
+    "ok": true,
+    "detalle": "llegada ok, saldo 18200"
+  },
+  {
+    "n": 32,
+    "nombre": "Fernanda",
+    "perfil": "Llega veintiún minutos tarde; el sistema ya no le permite registrar llegada.",
+    "escenario": "tarde",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "n": 33,
+    "nombre": "Gustavo",
+    "perfil": "Sale diez minutos tarde; corresponde recargo por sobreestadía.",
+    "escenario": "salida",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "n": 34,
+    "nombre": "Hilda",
+    "perfil": "Sale tres minutos tarde, dentro de la tolerancia.",
+    "escenario": "salida",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "n": 35,
+    "nombre": "Ignacio",
+    "perfil": "Propietario que recupera su plaza durante una reserva en curso.",
+    "escenario": "owner",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "n": 36,
+    "nombre": "Josefa",
+    "perfil": "Propietaria que bloquea justo la franja de una reserva confirmada.",
+    "escenario": "owner_block_user",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "n": 37,
+    "nombre": "Kevin",
+    "perfil": "Propietario con una plaza sin oferta que decide publicarla.",
+    "escenario": "owner",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "n": 38,
+    "nombre": "Laura",
+    "perfil": "Propietaria que declara horario solo de oficina; un usuario intenta reservar de noche.",
+    "escenario": "owner_schedule_user",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "n": 39,
+    "nombre": "Miguel",
+    "perfil": "Propietario que bloquea una franja y luego la retira.",
+    "escenario": "owner",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "n": 40,
+    "nombre": "Natalia",
+    "perfil": "Propietaria que corrige el nombre de su plaza sin cambiar la ubicación.",
+    "escenario": "owner",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "n": 41,
+    "nombre": "Óscar",
+    "perfil": "Propietario que retira el horario declarado y vuelve a ofrecer 24 horas.",
+    "escenario": "owner",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "n": 42,
+    "nombre": "Paula",
+    "perfil": "Propietaria que escribe un horario con la hora final antes de la inicial.",
+    "escenario": "owner",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "n": 43,
+    "nombre": "Quintín",
+    "perfil": "Propietario que retira su plaza; un usuario ya no puede reservar.",
+    "escenario": "owner_retira_user",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "n": 44,
+    "nombre": "Rocío",
+    "perfil": "Propietaria que pulsa Vuelvo ahora sin una reserva en curso.",
+    "escenario": "owner",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "n": 45,
+    "nombre": "Samuel",
+    "perfil": "Administrador que crea un cliente y le entrega las credenciales.",
+    "escenario": "admin",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "n": 46,
+    "nombre": "Teresa",
+    "perfil": "Administradora que carga saldo a un cliente sin saldo.",
+    "escenario": "admin",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "n": 47,
+    "nombre": "Ulises",
+    "perfil": "Administrador que vincula una plaza a un propietario nuevo.",
+    "escenario": "admin",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "n": 48,
+    "nombre": "Violeta",
+    "perfil": "Administradora que aprueba una recuperación de clave.",
+    "escenario": "admin",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "n": 49,
+    "nombre": "Walter",
+    "perfil": "Administrador que rechaza una recuperación de clave.",
+    "escenario": "admin",
+    "ok": true,
+    "detalle": ""
+  },
+  {
+    "n": 50,
+    "nombre": "Xenia",
+    "perfil": "Administradora que prepara una demo con historial ficticio de siete días.",
+    "escenario": "admin",
+    "ok": true,
+    "detalle": ""
+  }
+]
