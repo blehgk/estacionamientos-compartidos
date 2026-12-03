@@ -127,6 +127,10 @@ def tabla(doc, filas: list[list[str]]):
                 corrida.font.name = "Consolas" if es_codigo else "Calibri"
                 corrida.font.bold = es_negrita or indice == 0
                 corrida.font.italic = es_cursiva
+    for fila_doc in tabla_doc.rows[:-1]:
+        for celda in fila_doc.cells:
+            for p in celda.paragraphs:
+                p.paragraph_format.keep_with_next = True
     doc.add_paragraph().paragraph_format.space_after = Pt(2)
 
 
