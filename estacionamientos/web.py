@@ -312,7 +312,7 @@ fieldset.dias legend{font-weight:600;padding:0}
 .acciones{margin:0 0 1.25rem}
 .rotulo{display:flex;align-items:center;gap:.6rem;margin:0 0 .6rem;color:var(--muted);font-size:.72rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
 .rotulo::after{content:"";height:1px;flex:1;background:var(--line)}
-.rejilla-acciones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;align-items:stretch}
+.rejilla-acciones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;align-items:start}
 .rejilla-acciones.acciones-una{grid-template-columns:minmax(0,44rem)}
 .rejilla-acciones .accion:last-child:nth-child(odd){grid-column:1/-1}
 .accion{display:flex;flex-direction:column;min-width:0;padding:1rem;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:var(--radius);box-shadow:var(--shadow)}
@@ -406,7 +406,7 @@ CSS += """
 @media(min-width:361px) and (max-width:640px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}.kpi{padding:.65rem}.kpi h3{font-size:.8rem}.kpi .cifra{font-size:1.35rem}.kpi .muted{font-size:.76rem}.kpis .kpi:last-child:nth-child(odd){grid-column:1/-1}}
 """
 AYUDAS = {
-    "reservar": "Elige una franja de 1 a 2 horas del mismo día. Al enviar se asigna sola la plaza de mejor ajuste y se descuentan el monto y la garantía. Si no hay plaza, no se cobra nada.",
+    "reservar": "Elige una franja de 1 a 2 horas del mismo día. Al enviar se asigna sola la plaza de mejor ajuste y se descuentan el monto y la garantía. Si no hay plaza, no se cobra nada. Cancelación: 100% hasta 1 hora antes, 50% después y 0% al inicio.",
     "disponibilidad": "Consulta cuántas plazas admiten la franja, ya con el horario del propietario y el colchón de 30 minutos.",
     "prever_cancelacion": "Revisa el importe que se abonará como crédito antes de confirmar.",
     "publicar": "Habilita las reservas en esta plaza y conserva los bloqueos programados.",
@@ -435,14 +435,6 @@ GUIA = {
         "plazas",
     ): """<section class="card"><h2>Comod&iacute;n y plazas sin oferta</h2>
 <p>El comod&iacute;n solo se usa para reubicar reservas; no se asigna directamente. Las plazas sin oferta no aparecen en Asignar.</p></section>""",
-    ("cliente", "reservar"): """<section class="card"><h2>C&oacute;mo reservar</h2>
-<ol class="pasos"><li>Elige una franja de 1 a 2 horas del mismo d&iacute;a, entre 15 minutos y 7 d&iacute;as antes.</li>
-<li>Al enviar, el sistema asigna sola la mejor plaza y descuenta el monto y la garant&iacute;a de tu saldo.</li>
-<li>Registra tu llegada dentro de los 20 minutos para recuperar la garant&iacute;a.</li></ol>
-<p class="muted">Cancelaci&oacute;n: 100% hasta 1 hora antes, 50% despu&eacute;s y 0% al inicio. Sin llegada, se retiene la garant&iacute;a y el monto queda como cr&eacute;dito.</p></section>""",
-    ("propietario", "plazas"): """<section class="card"><h2>Tu horario disponible</h2>
-<p>Declara la ventana de cada d&iacute;a: el sistema solo ofrece y asigna la plaza dentro de ella y deja 30 minutos entre dos usos. Sin horario declarado la plaza se ofrece las 24 horas.</p>
-<p class="muted">Ejemplo: lunes de 08:00 a 16:00 deja una ventana de 8 horas; si otra plaza declara 09:00 a 15:00, una reserva de 2 horas se asigna a la de 6 horas y la de 8 queda libre para una franja larga.</p></section>""",
 }
 
 

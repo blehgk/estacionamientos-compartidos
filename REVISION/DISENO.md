@@ -37,7 +37,7 @@ anatomía de componente única y un ritmo de espacio repetible.
 
 - Fondo blanco, borde de 1 px, borde superior de 3 px azul.
 - Título, ayuda breve, formulario y botón de ancho completo.
-- El botón queda alineado al pie de la tarjeta cuando la fila comparte altura.
+- El botón queda al pie de la tarjeta; las tarjetas no se estiran para igualar a las demás.
 - Las acciones destructivas (cancelar, rechazar, vuelvo ahora) cambian el borde
   superior y el botón a ámbar; además piden confirmación.
 
@@ -67,9 +67,10 @@ Panel punteado, texto centrado y, cuando corresponde, un enlace al siguiente pas
 
 1. Una sola banda de acciones por página, sin excepciones por cantidad.
 2. Las acciones no se esconden en acordeones; la ayuda está dentro de la tarjeta.
-3. El mismo tipo de acción usa el mismo botón y la misma confirmación.
-4. Los títulos de tabla describen el contenido, no repiten el título de la página.
-5. Los estados siempre llevan texto; el color es refuerzo.
-6. En móvil se conserva el orden de tarea: datos primero en consulta, acciones
+3. No se duplica la ayuda en una segunda tarjeta debajo de la acción.
+4. El mismo tipo de acción usa el mismo botón y la misma confirmación.
+5. Los títulos de tabla describen el contenido, no repiten el título de la página.
+6. Los estados siempre llevan texto; el color es refuerzo.
+7. En móvil se conserva el orden de tarea: datos primero en consulta, acciones
    primero en operación.
-7. No se anidan tarjetas de acción dentro de otra tarjeta.
+8. No se anidan tarjetas de acción dentro de otra tarjeta.

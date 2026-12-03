@@ -292,6 +292,7 @@ Cada operacion relevante queda en la tabla `historial` con estacionamiento, prop
 - **Logica separada de la interfaz:** asi la terminal y la web comparten las mismas reglas.
 - **Una tarea por página:** cada app divide sus acciones y tablas en tres páginas para que se entienda de inmediato qué se puede hacer en cada una.
 - **Acciones a la vista:** cada página usa la misma banda “Acciones” al inicio, con tarjetas visibles y una rejilla de dos columnas en escritorio; sin acordeones en cascada. Las acciones destructivas se distinguen con un borde y botón ámbar.
+- **Ayuda en la acción:** la explicación breve vive dentro de cada tarjeta; se quitaron las tarjetas de ayuda duplicadas de Reservar y Mis plazas.
 - **Solicitud de acceso pública:** quien no tiene cuenta puede pedirla desde el ingreso sin depender de que un administrador adivine sus datos.
 - **Credenciales visibles una sola vez:** el ID y la clave se muestran separados, con botones de copia y la advertencia de que la clave no se vuelve a mostrar.
 - **Costo antes de pagar:** la reserva muestra una franja sugerida, el monto, la garantía y el total; el cobro ocurre solo al enviar.

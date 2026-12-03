@@ -107,6 +107,8 @@ Se unificó el sistema visual:
   “Cuentas registradas”) para no repetir el título de la página.
 - **Etiquetas móviles en las tablas del dashboard**, que antes se convertían en
   fichas sin nombre de columna.
+- Se quitaron las tarjetas de ayuda duplicadas de **Reservar** y **Mis plazas**: la
+  explicación breve vive dentro de cada acción, no en un segundo bloque.
 - Tokens únicos de radio, borde, sombra, fondo y espaciado; una sola tipografía del
   sistema, sin dependencias externas.
 
