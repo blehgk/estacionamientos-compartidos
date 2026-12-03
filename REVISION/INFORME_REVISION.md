@@ -99,6 +99,11 @@ Se unificó el sistema visual:
 - **Rejilla de dos columnas** en escritorio, una columna en móvil; la última tarjeta
   impar ocupa el ancho completo. Una sola acción se limita a 44 rem para no
   convertir un formulario de dos campos en una planilla gigante.
+- **Orden por flujo:** la acción principal de la página va primero y las
+  destructivas al final; en Mis plazas las dos acciones cortas comparten fila y
+  las tarjetas de una misma fila comparten altura. En Reservas, Asignar y
+  Registrar salida van antes de Reasignar; en Cuentas, Aprobar solicitud sube
+  al primer lugar cuando hay una pendiente.
 - **Jerarquía de lectura:** título de página → banda de acciones → datos; en móvil,
   las páginas de consulta pueden mostrar primero los datos.
 - **Estados como píldoras** con texto y tinte (confirmada, pendiente, cancelada,

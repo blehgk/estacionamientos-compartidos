@@ -31,13 +31,15 @@ anatomía de componente única y un ritmo de espacio repetible.
 - Aparece una sola vez y siempre en el mismo lugar de la página.
 - No usa acordeones: todas las acciones están visibles.
 - En escritorio, rejilla de dos columnas; una acción única se limita a 44 rem.
+- Las tarjetas siguen el flujo de uso: primero la acción principal de la página
+  y al final las destructivas. Las acciones cortas del mismo momento comparten fila.
 - En móvil, una columna. La última acción impar ocupa el ancho completo.
 
 ### Tarjeta de acción
 
 - Fondo blanco, borde de 1 px, borde superior de 3 px azul.
 - Título, ayuda breve, formulario y botón de ancho completo.
-- El botón queda al pie de la tarjeta; las tarjetas no se estiran para igualar a las demás.
+- El botón queda al pie; las tarjetas de una misma fila comparten altura.
 - Las acciones destructivas (cancelar, rechazar, vuelvo ahora) cambian el borde
   superior y el botón a ámbar; además piden confirmación.
 
@@ -72,5 +74,6 @@ Panel punteado, texto centrado y, cuando corresponde, un enlace al siguiente pas
 5. Los títulos de tabla describen el contenido, no repiten el título de la página.
 6. Los estados siempre llevan texto; el color es refuerzo.
 7. En móvil se conserva el orden de tarea: datos primero en consulta, acciones
-   primero en operación.
+   primero en operación. En Mis reservas, si la llegada está disponible, la
+   acción sube antes que la tabla.
 8. No se anidan tarjetas de acción dentro de otra tarjeta.

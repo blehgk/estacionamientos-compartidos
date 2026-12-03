@@ -66,12 +66,12 @@ Así cada página muestra solo las acciones y tablas de su tarea. Por ejemplo, c
 
 La interfaz sigue una idea simple: **acción primero, dato después**. Cada página con acciones usa la misma banda **ACCIONES** al inicio, con tarjetas visibles, sin acordeones en cascada:
 
-- Dos columnas de acciones en escritorio y una en móvil; una acción sola se limita a 44 rem.
+- Dos columnas de acciones en escritorio y una en móvil; una acción sola se limita a 44 rem. Las tarjetas siguen el flujo de uso: la acción principal primero y las destructivas al final; en Mis plazas, las dos acciones cortas comparten la primera fila.
 - Tarjetas con el mismo radio, borde y sombra; borde superior azul para una acción normal y ámbar para una acción destructiva (cancelar, rechazar, vuelvo ahora).
 - Botones de ancho completo dentro de cada tarjeta; los destructivos usan el mismo ámbar y piden confirmación.
 - Estados como píldoras con texto y tinte: confirmada, pendiente, cancelada, ofrecida, con acceso, etc. El color nunca es la única señal.
 - Títulos de tabla específicos (“Reservas de tu cuenta”, “Estado de tus plazas”, “Cuentas registradas”) para no repetir el título de la página.
-- En móvil, las tablas se convierten en fichas con etiquetas; las páginas de consulta muestran primero los datos y después las acciones.
+- En móvil, las tablas se convierten en fichas con etiquetas; las páginas de consulta muestran primero los datos y después las acciones, salvo Mis reservas cuando la llegada está disponible: esa acción sube al inicio.
 
 El detalle de tokens, componentes y reglas está en `REVISION/DISENO.md`. Las capturas de evidencia están en `REVISION/capturas/`.
 

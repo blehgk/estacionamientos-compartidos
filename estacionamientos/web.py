@@ -29,6 +29,7 @@ from .paneles import (
     DESCRIPCIONES,
     DIAS,
     OPCIONES,
+    ORDEN_ACCIONES,
     PAGINA_ACCION,
     PAGINAS,
     TITULOS,
@@ -312,7 +313,7 @@ fieldset.dias legend{font-weight:600;padding:0}
 .acciones{margin:0 0 1.25rem}
 .rotulo{display:flex;align-items:center;gap:.6rem;margin:0 0 .6rem;color:var(--muted);font-size:.72rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
 .rotulo::after{content:"";height:1px;flex:1;background:var(--line)}
-.rejilla-acciones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;align-items:start}
+.rejilla-acciones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;align-items:stretch}
 .rejilla-acciones.acciones-una{grid-template-columns:minmax(0,44rem)}
 .rejilla-acciones .accion:last-child:nth-child(odd){grid-column:1/-1}
 .accion{display:flex;flex-direction:column;min-width:0;padding:1rem;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:var(--radius);box-shadow:var(--shadow)}
@@ -407,6 +408,11 @@ CSS += """
 """
 AYUDAS = {
     "reservar": "Elige una franja de 1 a 2 horas del mismo día. Al enviar se asigna sola la plaza de mejor ajuste y se descuentan el monto y la garantía. Si no hay plaza, no se cobra nada. Cancelación: 100% hasta 1 hora antes, 50% después y 0% al inicio.",
+    "asignar": "Asigna una reserva pendiente a una plaza libre durante toda la franja.",
+    "reasignar": "Mueve una reserva confirmada a otra plaza compatible; puede usar el comodín.",
+    "salida": "Cierra la reserva desde su inicio. Si hay atraso, se cobra el recargo desde el minuto 6.",
+    "crear_cliente": "Solo necesita el nombre. La app muestra el ID y la clave una sola vez.",
+    "crear_propietario": "Solo necesita el nombre. La cuenta nace sin plazas; Administración las vincula.",
     "disponibilidad": "Consulta cuántas plazas admiten la franja, ya con el horario del propietario y el colchón de 30 minutos.",
     "prever_cancelacion": "Revisa el importe que se abonará como crédito antes de confirmar.",
     "publicar": "Habilita las reservas en esta plaza y conserva los bloqueos programados.",
@@ -885,6 +891,11 @@ def pagina_panel(
         f"{_oculto('csrf', csrf)}<button>Cerrar sesi&oacute;n</button></form>"
     )
     formularios, vistas, herramientas = [], [], []
+    claves_visibles = set()
+    posicion_accion = {
+        clave: indice
+        for indice, clave in enumerate(ORDEN_ACCIONES.get((rol, pagina), ()))
+    }
     saldo = None
     if rol == "cliente" and pagina == "reservar":
         fila_saldo = con.execute(
@@ -946,8 +957,14 @@ def pagina_panel(
         else:
             clase_accion = "accion peligro" if clave in ACCIONES_PELIGRO else "accion"
             formularios.append(
-                f'<section class="{clase_accion}"><h3>{titulo}</h3>{ayuda}{form_html}</section>'
+                (
+                    posicion_accion.get(clave, len(posicion_accion)),
+                    f'<section class="{clase_accion}"><h3>{titulo}</h3>{ayuda}{form_html}</section>',
+                )
             )
+            claves_visibles.add(clave)
+    formularios.sort(key=lambda fila: fila[0])
+    formularios = [html for _, html in formularios]
     if cancelar:
         reserva, importe = cancelar
         detalle = con.execute(
@@ -1036,13 +1053,19 @@ def pagina_panel(
             ("propietario", "plazas"),
             ("propietario", "actividad"),
             ("propietario", "dashboard"),
-            ("admin", "reservas"),
             ("admin", "plazas"),
             ("admin", "dashboard"),
         }
         and cancelar is None
         and not aviso.startswith("No se pudo:")
     )
+    if (
+        rol == "cliente"
+        and pagina == "reservas"
+        and "registrar_llegada" in claves_visibles
+    ):
+        # La llegada es urgente: en móvil la acción va antes que la tabla.
+        datos_primero = False
     clases = []
     if not formularios:
         clases.append("sin-acciones")

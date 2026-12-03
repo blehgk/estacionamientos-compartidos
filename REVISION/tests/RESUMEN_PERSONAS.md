@@ -7,7 +7,7 @@ Resultado: **50/50** sin fallas.
 | 1 | Ana | `alta` | OK | alta/reset correcto: http://127.0.0.1:18003/reservar |
 | 2 | Bruno | `alta` | OK | error mostrado: No se pudo: Elige una clave de 4 a 64 caracteres. |
 | 3 | Carla | `alta` | OK | alta/reset correcto: http://127.0.0.1:18009/reservar |
-| 4 | Diego | `alta` | OK | alta/reset correcto: http://127.0.0.1:18012/solicitar?accion=ok-1-Bfo4vQ26FzcR6UncBb6QffQH |
+| 4 | Diego | `alta` | OK | alta/reset correcto: http://127.0.0.1:18012/solicitar?accion=ok-1-FJcMj8ms_XT4xkG6c3kfiPcw |
 | 5 | Elena | `reserva` | OK | reserva ok #1, saldo 17300 |
 | 6 | Félix | `alta` | OK | alta/reset correcto: http://127.0.0.1:18019/plazas |
 | 7 | Gabriela | `alta` | OK | alta/reset correcto: http://127.0.0.1:18021/reservar |

@@ -64,7 +64,7 @@ PAGINAS = {
 DESCRIPCIONES = {
     "cliente": {
         "reservar": "Solicita una plaza de 1 a 2 horas: se asigna sola a la de mejor ajuste.",
-        "reservas": "Revisa el estado y el monto de tus reservas, y cancela con su crédito.",
+        "reservas": "Revisa tus reservas; si estás dentro de la ventana, registra tu llegada para recuperar la garantía.",
         "actividad": "Movimientos y créditos registrados en tu cuenta.",
     },
     "propietario": {
@@ -74,9 +74,9 @@ DESCRIPCIONES = {
         "dashboard": "Tus indicadores: ingresos, reservas, horas vendidas, uso de tu oferta y próximas reservas.",
     },
     "admin": {
-        "reservas": "Asigna, reasigna, rechaza y cierra reservas; revisa el historial.",
+        "reservas": "Asigna, registra salidas y no presentaciones; reasigna, rechaza o cancela cuando corresponda.",
         "plazas": "Vincula plazas, consulta disponibilidad y revisa los bloqueos.",
-        "cuentas": "Crea clientes y propietarios, emite accesos y atiende solicitudes.",
+        "cuentas": "Crea clientes y propietarios, emite accesos, carga saldo y atiende solicitudes.",
         "dashboard": "Indicadores del periodo, tres gráficos, filtros y reparto de ingresos.",
     },
 }
@@ -189,6 +189,40 @@ ACCIONES_SIN_HORA = {
     "aprobar_solicitud",
     "rechazar_solicitud",
     "generar_ficticio",
+}
+# Orden de uso: primero lo que la persona necesita resolver y al final lo
+# destructivo. No es un orden por altura: la prioridad manda.
+ORDEN_ACCIONES = {
+    ("cliente", "reservas"): (
+        "registrar_llegada",
+        "cambiar_plaza",
+        "prever_cancelacion",
+    ),
+    ("propietario", "plazas"): (
+        "publicar",
+        "retirar",
+        "quitar_horario",
+        "editar_plaza",
+        "definir_horario",
+    ),
+    ("propietario", "bloqueos"): ("bloquear", "quitar_bloqueo"),
+    ("admin", "reservas"): (
+        "asignar",
+        "salida",
+        "no_presentacion",
+        "reasignar",
+        "rechazar",
+        "cancelar_reserva",
+    ),
+    ("admin", "plazas"): ("crear_plaza", "disponibilidad"),
+    ("admin", "cuentas"): (
+        "aprobar_solicitud",
+        "crear_cliente",
+        "crear_propietario",
+        "cargar_saldo",
+        "emitir_acceso",
+        "rechazar_solicitud",
+    ),
 }
 CONFIRMAR = {
     ("admin", "emitir_acceso"): (
