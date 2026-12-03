@@ -92,6 +92,7 @@ def parrafo(
     p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY if justificar else WD_ALIGN_PARAGRAPH.LEFT
     p.paragraph_format.line_spacing = 1.0
     p.paragraph_format.space_after = Pt(espacio)
+    p.paragraph_format.widow_control = True
     if sangria:
         p.paragraph_format.left_indent = Cm(0.75)
     for contenido, es_negrita, es_cursiva, es_codigo in _trozos(texto):
@@ -206,13 +207,22 @@ def main() -> None:
     cuerpo = lineas[fin_portada + 1 :]
     figuras = 0
     pendiente_figura = None
+    buffer: list[str] = []
+
+    def volcar() -> None:
+        if buffer:
+            parrafo(doc, " ".join(buffer))
+            buffer.clear()
+
     i = 0
     while i < len(cuerpo):
         linea = cuerpo[i].rstrip()
         if not linea:
+            volcar()
             i += 1
             continue
         if linea.startswith("```"):
+            volcar()
             i += 1
             while i < len(cuerpo) and not cuerpo[i].startswith("```"):
                 parrafo(doc, cuerpo[i], tamano=10, justificar=False, espacio=0)
@@ -222,7 +232,10 @@ def main() -> None:
             i += 1
             continue
         if linea.startswith("## "):
+            volcar()
             titulo = linea[3:].strip()
+            if titulo.startswith("Anexo A."):
+                doc.add_page_break()
             p = doc.add_paragraph()
             p.paragraph_format.space_before = Pt(14)
             p.paragraph_format.space_after = Pt(8)
@@ -236,6 +249,7 @@ def main() -> None:
             i += 1
             continue
         if linea.startswith("### "):
+            volcar()
             titulo = linea[4:].strip()
             p = doc.add_paragraph()
             p.paragraph_format.space_before = Pt(10)
@@ -252,6 +266,7 @@ def main() -> None:
                     figuras += 1
                     doc.add_picture(str(FIGURAS / imagen), width=Cm(14.5))
                     doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
+                    doc.paragraphs[-1].paragraph_format.keep_with_next = True
                     parrafo(
                         doc,
                         leyenda.format(n=figuras),
@@ -263,6 +278,7 @@ def main() -> None:
             i += 1
             continue
         if linea.startswith("|"):
+            volcar()
             filas = []
             while i < len(cuerpo) and cuerpo[i].startswith("|"):
                 celdas = [c.strip() for c in cuerpo[i].strip().strip("|").split("|")]
@@ -273,18 +289,23 @@ def main() -> None:
                 tabla(doc, filas)
             continue
         if linea.startswith("- "):
+            volcar()
             parrafo(doc, "• " + linea[2:], espacio=2, sangria=True)
             i += 1
             continue
         if re.match(r"^\d+\. ", linea):
+            volcar()
             parrafo(doc, linea, espacio=2, sangria=True)
             i += 1
             continue
         if linea.strip() == "---":
+            volcar()
             i += 1
             continue
-        parrafo(doc, linea)
+        buffer.append(linea)
         i += 1
+
+    volcar()
 
     doc.save(SALIDA)
     print(f"informe generado: {SALIDA}")
