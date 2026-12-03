@@ -51,7 +51,7 @@ Cada app expone solo sus rutas y muestra en cada pagina las acciones y tablas de
 
 ### Solicitud de acceso y credenciales
 
-Las apps de Usuario y Propietario exponen `GET/POST /solicitar` sin sesion. La solicitud queda en `solicitudes_acceso` con tipo `alta` o `reset`, rol, nombre, contacto e ID de la cuenta cuando corresponde. El Administrador la aprueba o rechaza desde **Cuentas y accesos**. Al aprobar un alta se crea el usuario; al aprobar un reset se emite una clave nueva para la cuenta indicada. En ambos casos la respuesta muestra ID y clave en campos separados con botones de copia y el aviso de que la clave no se vuelve a mostrar. La sesion de login usa PRG: un fallo redirige a `/?error=credenciales` y conserva el ID ingresado.
+Las apps de Usuario y Propietario exponen `GET/POST /solicitar` sin sesion. La solicitud queda en `solicitudes_acceso` con tipo `alta` o `reset`, rol, nombre, contacto e ID de la cuenta cuando corresponde. El Administrador la aprueba o rechaza desde **Cuentas y accesos**. Al aprobar un alta se crea el usuario; al aprobar un reset se emite una clave nueva para la cuenta indicada. En ambos casos la respuesta muestra ID y clave en campos separados con botones de copia y el aviso de que la clave no se vuelve a mostrar. La sesion de login usa PRG: un fallo redirige a `/?error=credenciales` y conserva el ID ingresado. El recibo publico usa un token no adivinable en la URL; sin token no expone nombre ni contacto.
 
 ## 3. Reglas de negocio implementadas
 | Regla | Donde |
@@ -70,7 +70,7 @@ Las apps de Usuario y Propietario exponen `GET/POST /solicitar` sin sesion. La s
 - `clientes(id, nombre, credito)`
 - `estacionamientos(id, propietario_id, tipo [normal|comodin], estado [liberado|bloqueado])`
 - `accesos(rol, usuario_id, sal, clave)`: credenciales separadas por rol con hash.
-- `solicitudes_acceso(id, tipo [alta|reset], rol, nombre, usuario_id, contacto, detalle, estado [pendiente|aprobada|rechazada], creada, resuelta)`: pedidos publicos de cuenta nueva o recuperacion de clave.
+- `solicitudes_acceso(id, tipo [alta|reset], rol, nombre, usuario_id, token, contacto, detalle, estado [pendiente|aprobada|rechazada], creada, resuelta)`: pedidos publicos de cuenta nueva o recuperacion de clave.
 - `bloqueos(id, parking_id, inicio, fin, motivo)`
 - `reservas(id, parking_id, cliente_id, inicio, fin, estado, monto)`; estados: `pendiente`, `confirmada`, `en_curso`, `cerrada`, `cancelada`, `reubicada`.
 - `historial(id, ts, evento, reserva_id, parking_id, propietario_id, cliente_id, inicio, fin, estado, valor, detalle)`: una fila por cada creacion, asignacion, reasignacion, bloqueo, liberacion, reubicacion, cancelacion, «vuelvo ahora» y cierre. Permite reconstruir estacionamiento, propietario, cliente, fecha, hora de inicio y termino, estado y valor para la Entrega 3.

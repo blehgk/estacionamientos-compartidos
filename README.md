@@ -36,7 +36,7 @@ Asi cada pagina muestra solo las acciones y tablas de su tarea. Por ejemplo, can
 
 La pantalla de ingreso de Usuario y Propietario incluye **Solicita acceso**. Alli se puede pedir una cuenta nueva o recuperar la clave. El formulario toma por defecto el rol de la app desde la que se abre, valida el correo o telefono de contacto y, al enviar, muestra un recibo con el numero de solicitud, rol, nombre, contacto y estado. La solicitud queda pendiente y aparece en **Administrador → Cuentas y accesos**, donde se aprueba o rechaza.
 
-Al aprobar un alta o un restablecimiento, la app muestra el ID y la clave en un bloque aparte, con botones **Copiar** y el aviso de que la clave no se vuelve a mostrar. La cuenta se elige por nombre, no por ID, y el restablecimiento pide confirmacion.
+Al aprobar un alta o un restablecimiento, la app muestra el ID y la clave en un bloque aparte, con botones **Copiar** y el aviso de que la clave no se vuelve a mostrar. La cuenta se elige por nombre, no por ID, y el restablecimiento pide confirmacion. El recibo de la solicitud usa un enlace con token; sin ese enlace no muestra nombre ni contacto.
 
 Si usas puertos distintos a 8000/8001, inicia la app de Administrador con ESTACIONAMIENTOS_URL_USUARIO y ESTACIONAMIENTOS_URL_PROPIETARIO para que el bloque de credenciales muestre las direcciones correctas.
 

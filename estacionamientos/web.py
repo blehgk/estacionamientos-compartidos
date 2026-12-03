@@ -153,6 +153,8 @@ AYUDAS = {
 }
 
 GUIA = {
+    ("admin", "plazas"): """<section class="card"><h2>Comod&iacute;n y plazas sin oferta</h2>
+<p>El comod&iacute;n solo se usa para reubicar reservas; no se asigna directamente. Las plazas sin oferta no aparecen en Asignar.</p></section>""",
     ("cliente", "reservar"): """<section class="card"><h2>C&oacute;mo reservar</h2>
 <ol class="pasos"><li>Elige una franja de 60 a 120 minutos, desde 15 minutos y hasta 7 d&iacute;as antes.</li>
 <li>Consulta la disponibilidad y env&iacute;a la solicitud.</li>
@@ -212,7 +214,7 @@ def _pagina(rol: str, contenido: str, encabezado: str = "", aviso: str = "",
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f4f6f8">
 <title>Estacionamientos compartidos · {nombre}{sufijo}</title><style>{CSS}</style></head><body>
 <a class="salto" href="#contenido">Saltar al contenido</a>
-<header><h1>Estacionamientos compartidos<span class="sep"> · </span>{nombre}</h1>{encabezado}</header>
+<header><h1>Estacionamientos compartidos<span class="sep"> · </span> {nombre}</h1>{encabezado}</header>
 {nav}
 {alerta}{contenido}<script src="/app.js" defer></script></body></html>"""
 
@@ -235,6 +237,10 @@ def _opcion(valor: str, texto: str, actual: str) -> str:
     return f'<option value="{valor}"{seleccionado}>{texto}</option>'
 
 
+def _fecha_corta(iso: str) -> str:
+    return f"{iso[8:10]}-{iso[5:7]} {iso[11:16]}"
+
+
 def _contacto_valido(texto: str) -> bool:
     if "@" in texto:
         return re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", texto) is not None
@@ -247,12 +253,20 @@ def pagina_solicitud(rol_app: str = "cliente", aviso: str = "", error: bool = Fa
     if solicitud:
         tipo = "Alta de cuenta" if solicitud["tipo"] == "alta" else "Recuperación de clave"
         rol = "Propietario" if solicitud["rol"] == "propietario" else "Usuario"
+        estado = solicitud["estado"]
+        if estado == "pendiente":
+            mensaje = ("Administración revisará la solicitud y se pondrá en contacto contigo.")
+        elif estado == "aprobada":
+            mensaje = ("La solicitud fue aprobada. Administración te entregará las credenciales "
+                       "por el contacto indicado.")
+        else:
+            mensaje = ("La solicitud fue rechazada. Si necesitas más información, contacta a Administración.")
         contenido = f"""<main class="login" id="contenido"><section class="card">
 <h2>Solicitud enviada</h2>
 <p><strong>Solicitud #{solicitud['id']}</strong> · {tipo} · {rol}</p>
 <p>Nombre: {escape(solicitud['nombre'])}<br>Contacto: {escape(solicitud['contacto'])}</p>
-<p>Estado: <strong>{escape(solicitud['estado'])}</strong>. Administraci&oacute;n revisar&aacute; la solicitud y se pondr&aacute; en contacto contigo.</p>
-<p class="muted">Guarda el n&uacute;mero de solicitud para consultar el avance.</p>
+<p>Estado: <strong>{escape(solicitud['estado'])}</strong>. {mensaje}</p>
+<p class="muted">Conserva este enlace para consultar el avance.</p>
 <p><a href="/">Volver al ingreso</a></p></section></main>"""
         return _pagina("cliente", contenido, titulo="Solicitud enviada")
     if ok:
@@ -383,7 +397,7 @@ def pagina_panel(con, rol, usuario, csrf, ahora, pagina, accion="", aviso="", va
             "SELECT parking_id, inicio, fin, monto FROM reservas WHERE id=?", (reserva,)).fetchone()
         if detalle:
             plaza = f"Plaza {detalle['parking_id']}" if detalle["parking_id"] else "sin plaza"
-            inicio = detalle["inicio"][5:16].replace("T", " ")
+            inicio = _fecha_corta(detalle["inicio"])
             fin = detalle["fin"][11:16]
             porcentaje = round(importe * 100 / detalle["monto"]) if detalle["monto"] else 0
             detalle_texto = (f"Reserva {reserva} · {plaza} · {inicio} a {fin}. "
@@ -533,13 +547,17 @@ class Manejador(BaseHTTPRequestHandler):
             accion = parametros.get("accion", [""])[0]
             solicitud = None
             if accion.startswith("ok-"):
+                resto = accion[3:]
+                partes = resto.split("-", 1)
                 try:
-                    solicitud_id = leer_id(accion[3:])
+                    solicitud_id = leer_id(partes[0])
+                    token = partes[1] if len(partes) > 1 else ""
                 except ValueError:
-                    solicitud_id = None
-                if solicitud_id:
+                    solicitud_id, token = None, ""
+                if solicitud_id and token:
                     solicitud = self.server.con.execute(
-                        "SELECT * FROM solicitudes_acceso WHERE id=?", (solicitud_id,)).fetchone()
+                        "SELECT * FROM solicitudes_acceso WHERE id=? AND token=?",
+                        (solicitud_id, token)).fetchone()
             self._html(pagina_solicitud(self.server.rol, solicitud=solicitud, ok=accion == "ok"))
             return
         if ruta and ruta not in {slug for slug, _ in PAGINAS[self.server.rol]}:
@@ -600,13 +618,13 @@ class Manejador(BaseHTTPRequestHandler):
             if len(detalle) > 300:
                 raise ValueError("El mensaje es demasiado largo.")
             usuario = leer_id(form.get("usuario", "")) if tipo == "reset" else None
-            solicitud_id = crear_solicitud(self.server.con, tipo, rol, nombre, contacto, detalle,
-                                           self.server.ahora(), usuario)
+            solicitud_id, token = crear_solicitud(self.server.con, tipo, rol, nombre, contacto,
+                                                  detalle, self.server.ahora(), usuario)
         except (ValueError, TypeError) as error:
             self._html(pagina_solicitud(self.server.rol, f"No se pudo: {error}", True, valores=form), 422)
             return
         recientes.append(ahora)
-        self._volver("solicitar", f"ok-{solicitud_id}")
+        self._volver("solicitar", f"ok-{solicitud_id}-{token}")
 
     def _ingresar(self, form):
         ahora = monotonic()

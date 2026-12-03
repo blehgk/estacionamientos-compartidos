@@ -6,6 +6,10 @@ from .modelos import Periodo, ReglaError
 from .servicios import Sistema
 
 TITULOS = {"cliente": "Usuario", "propietario": "Propietario", "admin": "Administrador"}
+
+
+def _corto(iso: str) -> str:
+    return f"{iso[8:10]}-{iso[5:7]} {iso[11:16]}"
 PAGINAS = {
     "cliente": (
         ("reservar", "Reservar"),
@@ -319,10 +323,10 @@ def panel_data(con, rol: str, usuario: int, ahora, pagina: str | None = None) ->
             " ORDER BY ts DESC, id DESC LIMIT 50", usuario)))
         opciones["reserva"] = [
             (f[0], f"#{f[0]} · {'Plaza ' + str(f[1]) if f[1] else 'sin plaza'} · "
-                   f"{f[2][5:16].replace('T', ' ')} · {f[4]}")
+                   f"{_corto(f[2])} · {f[4]}")
             for f in reservas if f[4] in {"pendiente", "vencida", "confirmada", "reubicada"}
         ]
-        return f"{nombre} · Credito acumulado: {clp(credito)}", _visibles(tablas, pagina), opciones
+        return f"{nombre} · Crédito acumulado: {clp(credito)}", _visibles(tablas, pagina), opciones
 
     if rol == "propietario":
         nombre = con.execute("SELECT nombre FROM propietarios WHERE id=?", (usuario,)).fetchone()[0]
@@ -368,7 +372,7 @@ def panel_data(con, rol: str, usuario: int, ahora, pagina: str | None = None) ->
         """, ahora_txt, ahora_txt, ahora_txt, ahora_txt)
         tablas.insert(0, ("reservas", "Reservas", ("#", "Cliente", "Plaza", "Inicio", "Fin", "Estado", "Base"), reservas))
         etiqueta = lambda f: (f"#{f[0]} · {f[1]} · "
-                              f"{f[3][5:16].replace('T', ' ')}-{f[4][11:16]} · {f[5]}")
+                              f"{_corto(f[3])}-{f[4][11:16]} · {f[5]}")
         opciones["asignar_reserva"] = [(f[0], etiqueta(f))
                                       for f in reservas if f[5] == "pendiente"]
         opciones["reasignar_reserva"] = [(f[0], etiqueta(f))
@@ -384,9 +388,17 @@ def panel_data(con, rol: str, usuario: int, ahora, pagina: str | None = None) ->
                                        for f in reservas if f[5] in {"pendiente", "vencida"}]
         opciones["reserva"] = [(f[0], f"#{f[0]} · {f[1]} · {f[5]}")
                                for f in reservas if f[5] not in {"cerrada", "cancelada"}]
-        usuarios = _filas(con, """SELECT 'cliente', id, nombre FROM clientes
-            UNION ALL SELECT 'propietario', id, nombre FROM propietarios ORDER BY 1, 2""")
-        tablas.append(("cuentas", "Usuarios", ("Rol", "ID", "Nombre"), usuarios))
+        usuarios = _filas(con, """SELECT 'cliente', c.id, c.nombre,
+                CASE WHEN a.usuario_id IS NULL THEN 'sin acceso' ELSE 'con acceso' END
+            FROM clientes c LEFT JOIN accesos a ON a.rol='cliente' AND a.usuario_id=c.id
+            UNION ALL
+            SELECT 'propietario', p.id, p.nombre,
+                CASE WHEN a.usuario_id IS NULL THEN 'sin acceso' ELSE 'con acceso' END
+            FROM propietarios p LEFT JOIN accesos a ON a.rol='propietario' AND a.usuario_id=p.id
+            ORDER BY 1, 2""")
+        filas_usuarios = [("Usuario" if f[0] == "cliente" else "Propietario", f[1], f[2], f[3])
+                          for f in usuarios]
+        tablas.append(("cuentas", "Usuarios", ("Rol", "ID", "Nombre", "Acceso"), filas_usuarios))
         opciones["propietario"] = [(f[1], f"{f[1]} · {f[2]}") for f in usuarios if f[0] == "propietario"]
         opciones["cuenta"] = [
             (f"{f[0]}:{f[1]}", f"{'Usuario' if f[0] == 'cliente' else 'Propietario'} · #{f[1]} · {f[2]}")

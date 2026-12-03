@@ -1,6 +1,7 @@
 import sqlite3
 from contextlib import closing
 from datetime import datetime
+from secrets import token_urlsafe
 
 ESQUEMA = """
 CREATE TABLE IF NOT EXISTS propietarios (
@@ -28,6 +29,7 @@ CREATE TABLE IF NOT EXISTS solicitudes_acceso (
     rol TEXT NOT NULL CHECK (rol IN ('cliente','propietario')),
     nombre TEXT NOT NULL,
     usuario_id INTEGER,
+    token TEXT,
     contacto TEXT NOT NULL,
     detalle TEXT,
     estado TEXT NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente','aprobada','rechazada')),
@@ -44,6 +46,10 @@ def conectar(ruta: str = "estacionamientos.db") -> sqlite3.Connection:
     con = sqlite3.connect(ruta)
     con.row_factory = sqlite3.Row
     con.executescript(ESQUEMA)
+    columnas = {fila[1] for fila in con.execute("PRAGMA table_info(solicitudes_acceso)")}
+    if "token" not in columnas:
+        con.execute("ALTER TABLE solicitudes_acceso ADD COLUMN token TEXT")
+        con.commit()
     return con
 
 
@@ -86,13 +92,17 @@ def registrar(con, evento: str, ahora: datetime, reserva_id=None, parking_id=Non
 
 
 def crear_solicitud(con, tipo: str, rol: str, nombre: str, contacto: str,
-                    detalle: str, ahora: datetime, usuario_id: int | None = None) -> int:
+                    detalle: str, ahora: datetime,
+                    usuario_id: int | None = None) -> tuple[int, str]:
+    token = token_urlsafe(18)
     with con:
         fila = con.execute(
-            "INSERT INTO solicitudes_acceso (tipo, rol, nombre, usuario_id, contacto, detalle, creada)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (tipo, rol, nombre, usuario_id, contacto, detalle, ahora.isoformat(timespec="minutes")))
-    return fila.lastrowid
+            "INSERT INTO solicitudes_acceso"
+            " (tipo, rol, nombre, usuario_id, token, contacto, detalle, creada)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (tipo, rol, nombre, usuario_id, token, contacto, detalle,
+             ahora.isoformat(timespec="minutes")))
+    return fila.lastrowid, token
 
 
 def resolver_solicitud(con, solicitud_id: int, estado: str, ahora: datetime,
